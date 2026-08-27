@@ -409,7 +409,7 @@ function MyAccountContent() {
               <Card className="p-6 bg-gradient-to-r from-blue-900 to-indigo-800 text-white rounded-xl shadow-sm">
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div>
-                    <h3 className="text-lg font-bold">Looking for your next home?</h3>
+                    <h3 className="text-lg font-bold text-white">Looking for your next home?</h3>
                     <p className="text-blue-200 text-sm mt-1">
                       Explore verified 1 RK, 1 BHK, 2 BHK, and PG listings in top cities.
                     </p>
