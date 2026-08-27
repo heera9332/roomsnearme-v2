@@ -1,0 +1,15 @@
+---
+description: Rules and guidelines for Payload CMS 3.x with Next.js 15
+globs: src/**/*, payload.config.ts
+alwaysApply: true
+---
+
+# Payload CMS 3.x & Next.js 15 Rules
+
+- **Payload Local API**: Always use `getPayload({ config })` on the server. Never use singleton imports. Never import in client components (`'use client'`).
+- **Depth Control**: Always set explicit `depth` (`depth: 0` or `depth: 1`) to avoid MongoDB query overhead.
+- **Collections**: Define in `src/collections/*.ts` with `CollectionConfig` type and register in `src/payload.config.ts`.
+- **Types**: Use generated types from `@/payload-types`. Run `npm run generate:types` when schema changes.
+- **Access Control**: Keep access functions in `src/access/index.ts`. Return boolean or `Where` query. Protect role mutations.
+- **Hooks**: Use `req.payload` inside hooks. Return `data` in `beforeChange`. Prevent recursion with `context.skipHooks`.
+- **Next.js 15**: Await `params` and `searchParams` in server pages/layouts (they are Promises).
