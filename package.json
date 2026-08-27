@@ -1,7 +1,7 @@
 {
   "name": "roomsnearme-v2",
   "version": "1.0.0",
-  "description": "A blank template to get started with Payload 3.0",
+  "description": "My Roomnearme project",
   "license": "MIT",
   "type": "module",
   "scripts": {
