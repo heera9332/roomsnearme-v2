@@ -1,21 +1,51 @@
 import type { CollectionConfig } from 'payload'
-import { isAdmin, isVendor } from '@/access'
+import { isAdmin, isVendor, canReadRooms } from '@/access'
 
 export const Rooms: CollectionConfig = {
   slug: 'rooms',
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'city', 'type', 'pricePerMonth'],
+    defaultColumns: ['title', 'city', 'type', 'pricePerMonth', 'status', 'vendor'],
   },
   access: {
-    read: () => true,
+    // Room data is only visible after login
+    read: canReadRooms,
     create: ({ req }) => {
       return isAdmin({ req }) || isVendor({ req })
     },
     update: ({ req }) => {
-      return isAdmin({ req }) || isVendor({ req })
+      if (isAdmin({ req })) return true
+      if (isVendor({ req }) && req.user?.id) {
+        return {
+          vendor: {
+            equals: req.user.id,
+          },
+        }
+      }
+      return false
     },
-    delete: isAdmin,
+    delete: ({ req }) => {
+      if (isAdmin({ req })) return true
+      if (isVendor({ req }) && req.user?.id) {
+        return {
+          vendor: {
+            equals: req.user.id,
+          },
+        }
+      }
+      return false
+    },
+  },
+  hooks: {
+    beforeChange: [
+      async ({ data, req, operation }) => {
+        // Auto-assign vendor to logged in vendor user if not specified
+        if (operation === 'create' && req.user && !data.vendor) {
+          data.vendor = req.user.id
+        }
+        return data
+      },
+    ],
   },
   fields: [
     {
@@ -151,7 +181,6 @@ export const Rooms: CollectionConfig = {
         position: 'sidebar',
       },
     },
-
     {
       name: 'photos',
       type: 'upload',
@@ -161,7 +190,6 @@ export const Rooms: CollectionConfig = {
         position: 'sidebar',
       },
     },
-
     {
       name: 'status',
       type: 'select',

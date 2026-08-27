@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import slugify from 'slugify'
-import { hasTenantRole, isPlatformAdmin, isTenantMember } from '@/access'
+import { hasTenantRole, isPlatformAdmin, userTenantIds } from '@/access'
 
 export const Packages: CollectionConfig = {
   slug: 'packages',
@@ -11,17 +11,11 @@ export const Packages: CollectionConfig = {
   access: {
     read: ({ req }) => {
       if (isPlatformAdmin({ req })) return true
-      // Tenant members can read packages of their tenants
       return { tenant: { in: userTenantIds(req) } }
     },
     create: ({ req }) => isPlatformAdmin({ req }),
-    update: ({ req, data, id }) => {
-      if (isPlatformAdmin({ req })) return true
-      // Allow tenant_admins of that tenant
-      const tenantId = data?.tenant || req.payload.findByID({ collection: 'packages', id }).then((d: any) => d.tenant)
-      return hasTenantRole(req, String(tenantId), 'tenant_admin')
-    },
-    delete: ({ req, id }) => isPlatformAdmin({ req }),
+    update: ({ req }) => isPlatformAdmin({ req }),
+    delete: ({ req }) => isPlatformAdmin({ req }),
   },
   versions: { drafts: true },
   fields: [
@@ -92,28 +86,6 @@ export const Packages: CollectionConfig = {
       async ({ data }) => {
         if (data?.name && !data?.slug) data.slug = slugify(data.name, { lower: true, strict: true })
         return data
-      },
-    ],
-    afterValidate: [
-      // ensure (tenant, slug) unique pair
-      async ({ req, data, originalDoc }) => {
-        const tenant = data?.tenant || originalDoc?.tenant
-        const slug = data?.slug || originalDoc?.slug
-        if (!tenant || !slug) return
-        const existing = await req.payload.find({
-          collection: 'packages',
-          limit: 1,
-          where: {
-            and: [
-              { tenant: { equals: String(tenant) } },
-              { slug: { equals: slug } },
-              { id: { not_equals: originalDoc?.id } },
-            ],
-          },
-        })
-        if (existing.docs.length) {
-          throw new Error('Slug must be unique per tenant')
-        }
       },
     ],
   },

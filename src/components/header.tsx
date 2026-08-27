@@ -1,55 +1,174 @@
 'use client'
-import { LogIn } from 'lucide-react'
+
+import { useEffect, useState } from 'react'
+import { LogIn, LogOut, User, LayoutDashboard, Shield, ChevronDown } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@/store/auth-store'
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false)
+  const [userDropdown, setUserDropdown] = useState(false)
+  const { user, isAuthenticated, fetchMe, logout } = useAuthStore()
+  const router = useRouter()
+
+  useEffect(() => {
+    fetchMe()
+  }, [fetchMe])
+
+  const roles = (user?.roles as string[]) || []
+  const isAdmin = roles.includes('admin')
+  const isVendor = roles.includes('vendor')
+
+  const handleLogout = async () => {
+    await logout()
+    setUserDropdown(false)
+    setIsOpen(false)
+    router.push('/auth?action=login')
+  }
 
   return (
     <header className="bg-white shadow-sm border-b z-50 fixed top-0 left-0 w-full h-[72px]">
-      <div className="container mx-auto px-4 py-2 md:py-0 flex justify-between items-center max-w-7xl">
+      <div className="container mx-auto px-4 py-2 md:py-0 flex justify-between items-center max-w-7xl h-full">
         {/* Logo */}
-        <Link href="/" className="text-2xl font-bold text-[#003b95]">
+        <Link href="/" className="flex items-center gap-2">
           <Image
             src="/images/logo.png"
             alt="roomsnearme"
-            width={64}
-            height={64}
-            className="w-[64px]"
+            width={52}
+            height={52}
+            className="w-[52px] object-contain"
           />
         </Link>
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex gap-6 md:items-center">
-          <Link href="/" className="text-gray-700 hover:text-[#003b95] transition">
+          <Link href="/" className="text-gray-700 font-medium hover:text-[#003b95] transition">
             Home
           </Link>
-          <Link href="/blogs" className="text-gray-700 hover:text-[#003b95] transition">
-            Blogs
-          </Link>
-          <Link href="/rooms" className="text-gray-700 hover:text-[#003b95] transition">
+          <Link href="/rooms" className="text-gray-700 font-medium hover:text-[#003b95] transition">
             Rooms
           </Link>
-          <Link href="/about" className="text-gray-700 hover:text-[#003b95] transition">
+          <Link href="/blogs" className="text-gray-700 font-medium hover:text-[#003b95] transition">
+            Blogs
+          </Link>
+          <Link href="/about" className="text-gray-700 font-medium hover:text-[#003b95] transition">
             About
           </Link>
-          <Link href="/contact" className="text-gray-700 hover:text-[#003b95] transition">
+          <Link href="/contact" className="text-gray-700 font-medium hover:text-[#003b95] transition">
             Contact
           </Link>
-          <button className="bg-[#003b95] text-white px-4 py-2 rounded-md hover:bg-blue-700 transition cursor-pointer">
-            <Link className="flex gap-2 items-center" href={'/admin/login'}>
-              Login <LogIn size={16} />
-            </Link>
-          </button>
+
+          {/* User Auth Section */}
+          {isAuthenticated && user ? (
+            <div className="relative">
+              <button
+                onClick={() => setUserDropdown(!userDropdown)}
+                className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-2 rounded-lg transition text-sm font-medium"
+              >
+                <div className="w-7 h-7 rounded-full bg-[#003b95] text-white flex items-center justify-center text-xs font-bold uppercase">
+                  {user.name?.charAt(0) || user.email?.charAt(0) || 'U'}
+                </div>
+                <span className="max-w-[120px] truncate">{user.name || user.username}</span>
+                <ChevronDown size={14} className="text-gray-500" />
+              </button>
+
+              {userDropdown && (
+                <div
+                  className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border py-2 z-50 text-sm animate-in fade-in slide-in-from-top-2"
+                  onMouseLeave={() => setUserDropdown(false)}
+                >
+                  <div className="px-4 py-2 border-b bg-gray-50/50">
+                    <p className="font-semibold text-gray-900 truncate">{user.name || 'User'}</p>
+                    <p className="text-xs text-gray-500 truncate">{user.email}</p>
+                    <div className="mt-1.5 flex gap-1 flex-wrap">
+                      {roles.map((r) => (
+                        <span
+                          key={r}
+                          className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold uppercase ${
+                            r === 'admin'
+                              ? 'bg-purple-100 text-purple-700'
+                              : r === 'vendor'
+                              ? 'bg-blue-100 text-blue-700'
+                              : 'bg-green-100 text-green-700'
+                          }`}
+                        >
+                          {r}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {isAdmin && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setUserDropdown(false)}
+                      className="flex items-center gap-2 px-4 py-2.5 text-purple-700 hover:bg-purple-50 transition font-medium"
+                    >
+                      <Shield size={16} />
+                      Payload Admin
+                    </Link>
+                  )}
+
+                  {isVendor && (
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setUserDropdown(false)}
+                      className="flex items-center gap-2 px-4 py-2.5 text-blue-700 hover:bg-blue-50 transition font-medium"
+                    >
+                      <LayoutDashboard size={16} />
+                      Vendor Dashboard
+                    </Link>
+                  )}
+
+                  <Link
+                    href="/my-account"
+                    onClick={() => setUserDropdown(false)}
+                    className="flex items-center gap-2 px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition font-medium"
+                  >
+                    <User size={16} />
+                    My Account
+                  </Link>
+
+                  <div className="border-t my-1" />
+
+                  <button
+                    onClick={handleLogout}
+                    className="w-full text-left flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-red-50 transition font-medium"
+                  >
+                    <LogOut size={16} />
+                    Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                href="/auth?action=login"
+                className="bg-[#003b95] text-white px-4 py-2 rounded-md hover:bg-blue-700 transition flex gap-2 items-center text-sm font-medium cursor-pointer shadow-sm"
+              >
+                <LogIn size={15} />
+                Sign In
+              </Link>
+            </div>
+          )}
         </nav>
 
-        {/* Mobile Navigation */}
-        <div className="md:hidden">
+        {/* Mobile Hamburger Toggle */}
+        <div className="md:hidden flex items-center gap-2">
+          {isAuthenticated && user && (
+            <Link
+              href={isVendor ? '/dashboard' : '/my-account'}
+              className="w-8 h-8 rounded-full bg-[#003b95] text-white flex items-center justify-center text-xs font-bold uppercase"
+            >
+              {user.name?.charAt(0) || user.email?.charAt(0) || 'U'}
+            </Link>
+          )}
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="text-2xl text-gray-600 hover:text-[#003b95] focus:outline-none"
+            className="text-2xl text-gray-700 hover:text-[#003b95] focus:outline-none p-1"
           >
             {isOpen ? '✕' : '☰'}
           </button>
@@ -57,56 +176,105 @@ export default function Header() {
 
         {/* Mobile Dropdown */}
         <div
-          className={`fixed top-0 left-0 w-full h-full bg-white shadow-lg transition-transform ${
-            isOpen ? 'translate-y-0' : '-translate-y-full'
+          className={`fixed top-[72px] left-0 w-full bg-white shadow-lg border-b transition-all duration-300 ease-in-out md:hidden ${
+            isOpen ? 'opacity-100 max-h-[85vh] overflow-y-auto py-6' : 'opacity-0 max-h-0 overflow-hidden py-0'
           } z-50`}
         >
-          <nav className="flex flex-col items-center gap-6 pt-16">
+          <nav className="flex flex-col items-center gap-4 px-6">
             <Link
               href="/"
               onClick={() => setIsOpen(false)}
-              className="text-gray-700 hover:text-[#003b95] transition"
+              className="text-gray-800 font-medium hover:text-[#003b95] transition text-base py-1"
             >
               Home
             </Link>
             <Link
               href="/rooms"
               onClick={() => setIsOpen(false)}
-              className="text-gray-700 hover:text-[#003b95] transition"
+              className="text-gray-800 font-medium hover:text-[#003b95] transition text-base py-1"
             >
               Rooms
             </Link>
             <Link
               href="/blogs"
               onClick={() => setIsOpen(false)}
-              className="text-gray-700 hover:text-[#003b95] transition"
+              className="text-gray-800 font-medium hover:text-[#003b95] transition text-base py-1"
             >
               Blogs
             </Link>
             <Link
               href="/about"
               onClick={() => setIsOpen(false)}
-              className="text-gray-700 hover:text-[#003b95] transition"
+              className="text-gray-800 font-medium hover:text-[#003b95] transition text-base py-1"
             >
               About
             </Link>
             <Link
               href="/contact"
               onClick={() => setIsOpen(false)}
-              className="text-gray-700 hover:text-[#003b95] transition"
+              className="text-gray-800 font-medium hover:text-[#003b95] transition text-base py-1"
             >
               Contact
             </Link>
-            <Link
-              href={'/admin/login'}
-              onClick={() => {
-                setIsOpen(false)
-              }}
-              className="flex gap-2 items-center bg-[#003b95] text-white px-4 py-2 rounded-md hover:bg-blue-700 transition"
-            >
-              <LogIn size={16} />
-              Login
-            </Link>
+
+            <div className="w-full border-t my-2" />
+
+            {isAuthenticated && user ? (
+              <div className="w-full space-y-2">
+                <div className="text-center pb-2">
+                  <p className="font-semibold text-gray-900">{user.name || user.username}</p>
+                  <p className="text-xs text-gray-500">{user.email}</p>
+                </div>
+
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    onClick={() => setIsOpen(false)}
+                    className="flex justify-center items-center gap-2 w-full bg-purple-50 text-purple-700 py-2.5 rounded-md font-medium text-sm"
+                  >
+                    <Shield size={16} />
+                    Payload Admin
+                  </Link>
+                )}
+
+                {isVendor && (
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setIsOpen(false)}
+                    className="flex justify-center items-center gap-2 w-full bg-blue-50 text-blue-700 py-2.5 rounded-md font-medium text-sm"
+                  >
+                    <LayoutDashboard size={16} />
+                    Vendor Dashboard
+                  </Link>
+                )}
+
+                <Link
+                  href="/my-account"
+                  onClick={() => setIsOpen(false)}
+                  className="flex justify-center items-center gap-2 w-full bg-gray-100 text-gray-800 py-2.5 rounded-md font-medium text-sm"
+                >
+                  <User size={16} />
+                  My Account
+                </Link>
+
+                <button
+                  onClick={handleLogout}
+                  className="flex justify-center items-center gap-2 w-full bg-red-50 text-red-600 py-2.5 rounded-md font-medium text-sm"
+                >
+                  <LogOut size={16} />
+                  Sign Out
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/auth?action=login"
+                onClick={() => setIsOpen(false)}
+                className="flex justify-center items-center gap-2 w-full bg-[#003b95] text-white py-3 rounded-md font-medium text-sm shadow-sm"
+              >
+                <LogIn size={16} />
+                Sign In / Register
+              </Link>
+            )}
           </nav>
         </div>
       </div>

@@ -351,7 +351,11 @@ export default function CheckoutPage() {
               <div key={item.id} className="flex items-center gap-4 border-b pb-4">
                 <div>
                   <Image
-                    src={item.featuredImage?.url || 'https://placehold.co/80'}
+                    src={
+                      (typeof item.featuredImage === 'object'
+                        ? (item.featuredImage as any)?.url
+                        : item.featuredImage) || 'https://placehold.co/80'
+                    }
                     alt={item.title}
                     width={80}
                     height={60}

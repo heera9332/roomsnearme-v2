@@ -66,9 +66,9 @@ export function SmallSwitches({ action, role }: { action: Action; role: Role }) 
           aria-label="Account role"
         >
           <TabButton
-            isActive={role === 'custom'}
+            isActive={role === 'customer'}
             onClick={() =>
-              setParam({ role: 'custom', action: action === 'logout' ? 'register' : action })
+              setParam({ role: 'customer', action: action === 'logout' ? 'register' : action })
             }
           >
             Customer
@@ -94,7 +94,7 @@ export function SmallSwitches({ action, role }: { action: Action; role: Role }) 
         </a>
         <a
           className="underline"
-          href={`${pathname}?action=register&role=custom&redirect_to=${encodeURIComponent(redirectTo)}`}
+          href={`${pathname}?action=register&role=customer&redirect_to=${encodeURIComponent(redirectTo)}`}
         >
           Create Customer
         </a>

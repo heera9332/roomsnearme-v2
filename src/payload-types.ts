@@ -151,9 +151,14 @@ export interface User {
   id: string;
   name?: string | null;
   oldId?: string | null;
-  roles?: ('customer' | 'admin' | 'vendor')[] | null;
+  roles: ('customer' | 'admin' | 'vendor')[];
+  phone?: string | null;
+  bio?: string | null;
+  website?: string | null;
+  avatarUrl?: string | null;
+  savedRooms?: (string | Room)[] | null;
   /**
-   * Only shown for Admin & Vendor users
+   * Used for vendor payouts and settlements
    */
   upi?: string | null;
   billing?: {
@@ -194,6 +199,56 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "rooms".
+ */
+export interface Room {
+  id: string;
+  title: string;
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: string;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  vendor: string | User;
+  type: '1rk' | '1bhk' | '2bhk' | '3bhk' | 'pg_male' | 'pg_female' | 'hostel' | 'shared' | 'other';
+  pricePerMonth: number;
+  availableFrom?: string | null;
+  city: 'sagar' | 'damoh' | 'bhopal' | 'indore' | 'bina' | 'jabalpur';
+  state: 'mp' | 'up';
+  area?: string | null;
+  furnishing?: ('unfurnished' | 'semi' | 'furnished') | null;
+  maxAllowedMembers?: number | null;
+  googleMapLink?: string | null;
+  /**
+   * Paste iframe embed code from Google Maps
+   */
+  googleMapEmbed?: string | null;
+  amenities?:
+    | {
+        amenity?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  featuredImage?: (string | null) | Media;
+  photos?: (string | Media)[] | null;
+  status?: ('active' | 'inactive' | 'booked') | null;
+  reviews?: (string | null) | Review;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
@@ -211,6 +266,36 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: string;
+  room: string | Room;
+  user: string | User;
+  rating: number;
+  reviewText: string;
+  photos?: (string | Media)[] | null;
+  likes?:
+    | {
+        user: string | User;
+        likedAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  comments?:
+    | {
+        user: string | User;
+        comment: string;
+        createdAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -292,86 +377,6 @@ export interface Comment {
   content: string;
   status: 'approved' | 'pending' | 'spam';
   ipAddress?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "rooms".
- */
-export interface Room {
-  id: string;
-  title: string;
-  content?: {
-    root: {
-      type: string;
-      children: {
-        type: string;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  vendor: string | User;
-  type: '1rk' | '1bhk' | '2bhk' | '3bhk' | 'pg_male' | 'pg_female' | 'hostel' | 'shared' | 'other';
-  pricePerMonth: number;
-  availableFrom?: string | null;
-  city: 'sagar' | 'damoh' | 'bhopal' | 'indore' | 'bina' | 'jabalpur';
-  state: 'mp' | 'up';
-  area?: string | null;
-  furnishing?: ('unfurnished' | 'semi' | 'furnished') | null;
-  maxAllowedMembers?: number | null;
-  googleMapLink?: string | null;
-  /**
-   * Paste iframe embed code from Google Maps
-   */
-  googleMapEmbed?: string | null;
-  amenities?:
-    | {
-        amenity?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  featuredImage?: (string | null) | Media;
-  photos?: (string | Media)[] | null;
-  status?: ('active' | 'inactive' | 'booked') | null;
-  reviews?: (string | null) | Review;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reviews".
- */
-export interface Review {
-  id: string;
-  room: string | Room;
-  user: string | User;
-  rating: number;
-  reviewText: string;
-  photos?: (string | Media)[] | null;
-  likes?:
-    | {
-        user: string | User;
-        likedAt?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  comments?:
-    | {
-        user: string | User;
-        comment: string;
-        createdAt?: string | null;
-        id?: string | null;
-      }[]
-    | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -779,6 +784,11 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   oldId?: T;
   roles?: T;
+  phone?: T;
+  bio?: T;
+  website?: T;
+  avatarUrl?: T;
+  savedRooms?: T;
   upi?: T;
   billing?:
     | T

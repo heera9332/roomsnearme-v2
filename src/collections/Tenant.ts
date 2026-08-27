@@ -4,10 +4,10 @@ export const Tenants: CollectionConfig = {
   slug: 'tenants',
   admin: { useAsTitle: 'name' },
   access: {
-    read: () => true,            // everyone can read tenants
-    create: ({ req }) => req.user?.platformRoles?.includes('platform_admin'),
-    update: ({ req }) => req.user?.platformRoles?.includes('platform_admin'),
-    delete: ({ req }) => req.user?.platformRoles?.includes('platform_admin'),
+    read: () => true, // everyone can read tenants
+    create: ({ req }) => req.user?.roles?.includes('admin') || false,
+    update: ({ req }) => req.user?.roles?.includes('admin') || false,
+    delete: ({ req }) => req.user?.roles?.includes('admin') || false,
   },
   fields: [
     { name: 'name', type: 'text', required: true },

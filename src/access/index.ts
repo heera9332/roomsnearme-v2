@@ -1,67 +1,125 @@
-import { Access, PayloadRequest } from 'payload';
+import { Access, PayloadRequest, Where } from 'payload'
 
-type Role = "customer" | "admin" | "vendor";
+export type Role = 'customer' | 'admin' | 'vendor'
 
+/**
+ * Check if the request user possesses a specific role
+ */
 export const hasRole = (req: PayloadRequest, role: Role): boolean => {
-  const roles = req?.user?.roles;
-  if (!Array.isArray(roles)) return false;
-  return roles.some(r => String(r).toLowerCase() === role);
-};
+  const roles = req?.user?.roles
+  if (!Array.isArray(roles)) return false
+  return roles.some((r) => String(r).toLowerCase() === role.toLowerCase())
+}
 
-export const isAdmin: Access = ({ req }: { req: PayloadRequest }) => {
-  return hasRole(req, "admin");
-};
+/**
+ * Admin check - Full platform control
+ */
+export const isAdmin = ({ req }: { req: PayloadRequest }): boolean => {
+  return hasRole(req, 'admin')
+}
 
-export const isVendor: Access = ({ req }: { req: PayloadRequest }) => {
-  return hasRole(req, "vendor");
-};
+/**
+ * Vendor check - Property managers / Room listers
+ */
+export const isVendor = ({ req }: { req: PayloadRequest }): boolean => {
+  return hasRole(req, 'vendor')
+}
 
-export const isCustomer: Access = ({ req }: { req: PayloadRequest }) => {
-  return hasRole(req, "customer");
-};
+/**
+ * Customer check - Renters / Booking customers
+ */
+export const isCustomer = ({ req }: { req: PayloadRequest }): boolean => {
+  return hasRole(req, 'customer')
+}
 
-export const isLoggedIn: Access = ({ req }: { req: PayloadRequest }) => {
-  return !!req.user;
-};
+/**
+ * Checks if user is authenticated
+ */
+export const isLoggedIn = ({ req }: { req: PayloadRequest }): boolean => {
+  return Boolean(req.user)
+}
 
-export const canReadOwnBooking: Access = async ({ req }) => {
-  const userId = req?.user?.id;
-  if (!userId) return false;
-  if (hasRole(req, "admin")) return true;
+/**
+ * Room Data Visibility:
+ * Room data is only visible to logged-in users (Admins, Vendors, Customers).
+ */
+export const canReadRooms = ({ req }: { req: PayloadRequest }): boolean => {
+  return Boolean(req.user)
+}
 
-  return {
+/**
+ * Room Management:
+ * Admins can manage all rooms; Vendors can only create and manage their own rooms.
+ */
+export const canManageRooms: Access = ({ req }: { req: PayloadRequest }) => {
+  if (isAdmin({ req })) return true
+  if (isVendor({ req }) && req.user?.id) {
+    return {
+      vendor: {
+        equals: req.user.id,
+      },
+    }
+  }
+  return false
+}
+
+/**
+ * Bookings Read Access:
+ * - Admin can read all bookings.
+ * - Customer can read their own bookings.
+ * - Vendor can read bookings for their listed rooms.
+ */
+export const canReadOwnBooking: Access = async ({ req }: { req: PayloadRequest }) => {
+  const userId = req?.user?.id
+  if (!userId) return false
+  if (isAdmin({ req })) return true
+
+  const whereConstraint: Where = {
     or: [
       { user: { equals: userId } },
       { vendor: { equals: userId } },
     ],
-  };
-};
+  }
+  return whereConstraint
+}
 
-export const canUpdateBooking: Access = async ({ req }) => {
-  const userId = req?.user?.id;
-  if (!userId) return false;
-  if (hasRole(req, "admin")) return true;
-
-  return {
-    vendor: {
-      equals: userId,
-    },
-  };
-};
-
+/**
+ * Bookings Update Access:
+ * Admins and Vendors associated with the booking can update status.
+ */
+export const canUpdateBooking: Access = async ({ req }: { req: PayloadRequest }) => {
+  const userId = req?.user?.id
+  if (!userId) return false
+  if (isAdmin({ req })) return true
+  if (isVendor({ req })) {
+    const whereConstraint: Where = {
+      vendor: {
+        equals: userId,
+      },
+    }
+    return whereConstraint
+  }
+  return false
+}
 
 export const isPlatformAdmin = ({ req }: { req: PayloadRequest }) =>
   Boolean(req.user?.roles?.includes('admin'))
 
 export const userTenantIds = (req: PayloadRequest): string[] =>
-  Array.isArray(req.user?.memberships)
-    ? req.user.memberships.map((m: any) => String(m.tenant))
+  Array.isArray((req.user as any)?.memberships)
+    ? (req.user as any).memberships.map((m: any) => String(m.tenant))
     : []
 
 export const isTenantMember = (req: PayloadRequest, tenantId: string) =>
   userTenantIds(req).includes(String(tenantId))
 
-export const hasTenantRole = (req: PayloadRequest, tenantId: string, role: 'tenant_admin' | 'vendor' | 'customer') => {
-  const m = (req.user?.memberships || []).find((x: any) => String(x.tenant) === String(tenantId))
+export const hasTenantRole = (
+  req: PayloadRequest,
+  tenantId: string,
+  role: 'tenant_admin' | 'vendor' | 'customer',
+) => {
+  const m = ((req.user as any)?.memberships || []).find(
+    (x: any) => String(x.tenant) === String(tenantId),
+  )
   return m?.roles?.includes(role)
 }

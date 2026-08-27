@@ -78,7 +78,11 @@ const Blogs = async () => {
                   <CardContent className="p-0">
                     <Link href={`/blogs/${blog.slug}`}>
                       <Image
-                        src={blog?.featuredImage?.url || 'https://placehold.co/600x400'}
+                        src={
+                          typeof blog?.featuredImage === 'object' && blog.featuredImage?.url
+                            ? blog.featuredImage.url
+                            : 'https://placehold.co/600x400'
+                        }
                         alt={blog.title}
                         width={600}
                         height={400}

@@ -1,18 +1,16 @@
+'use client'
+
 import React from 'react'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Navigation, Thumbs, Keyboard } from 'swiper/modules'
 import 'swiper/css'
 import 'swiper/css/navigation'
 import 'swiper/css/thumbs'
-import { Attachment } from '@/types'
 import Image from 'next/image'
-import { Media } from '@/payload-types'
-
-const bookingBlue = 'bg-[#003580]'
+import type { Media } from '@/payload-types'
 
 export default function RoomGallery({ photos }: { photos: Media[] }) {
-  const [thumbsSwiper, setThumbsSwiper] = React.useState(null)
-
+  const [thumbsSwiper, setThumbsSwiper] = React.useState<any>(null)
 
   return (
     <div className="w-full mx-auto">
@@ -30,10 +28,9 @@ export default function RoomGallery({ photos }: { photos: Media[] }) {
             <Image
               width={960}
               height={720}
-              src={photo?.url ?? ''}
-              alt={photo.alt}
-              className="w-full h-64 md:h-[620px] object-cover rounded-xl"
-              style={{ background: '#eee' }}
+              src={photo?.url || '/images/placeholder.avif'}
+              alt={photo?.alt || 'Room Image'}
+              className="w-full h-64 md:h-[500px] object-cover rounded-xl bg-gray-100"
             />
           </SwiperSlide>
         ))}
@@ -51,11 +48,11 @@ export default function RoomGallery({ photos }: { photos: Media[] }) {
         {photos.map((photo) => (
           <SwiperSlide key={photo.id}>
             <Image
-              width={1000}
-              height={1000}
-              src={photo.url}
-              alt={photo.alt}
-              className={`h-16 md:h-20 w-full object-cover rounded-md border-2 border-transparent cursor-pointer transition-all`}
+              width={200}
+              height={150}
+              src={photo?.url || '/images/placeholder.avif'}
+              alt={photo?.alt || 'Thumbnail'}
+              className="h-16 md:h-20 w-full object-cover rounded-md border-2 border-transparent cursor-pointer transition-all hover:opacity-80"
             />
           </SwiperSlide>
         ))}

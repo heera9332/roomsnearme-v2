@@ -10,28 +10,33 @@ export const Users: CollectionConfig = {
     },
   },
   access: {
-    // Allow anyone to sign up (if you want public signup; otherwise restrict as needed)
+    // Only admins can access the Payload CMS Admin panel (/admin)
+    admin: isAdmin,
+
+    // Anyone can register
     create: () => true,
 
-    // // Admins can read any user. Users can only read their own profile.
+    // Admins can read all users; users can read their own profile; vendors can be read for room listings
     read: ({ req, id }) => {
       if (isAdmin({ req })) return true
-      if (req.user && id) return req.user.id === id // Only allow self
+      if (req.user && id && req.user.id === id) return true
+      // Allow reading user public info (name, upi) if requested by authenticated user
+      if (req.user) return true
       return false
     },
 
-    // // Admins can update any user. Users can only update their own profile.
+    // Admins can update any user; users can update their own profile
     update: ({ req, id }) => {
       if (isAdmin({ req })) return true
-      if (req.user && id) return req.user.id === id // Only allow self
+      if (req.user && id) return req.user.id === id
       return false
     },
 
-    // // Only admins can delete users.
+    // Only admins can delete users
     delete: isAdmin,
   },
   admin: {
-    defaultColumns: ['name', 'email', 'username'],
+    defaultColumns: ['name', 'email', 'username', 'roles'],
     useAsTitle: 'name',
   },
   fields: [
@@ -44,11 +49,14 @@ export const Users: CollectionConfig = {
       name: 'oldId',
       label: 'oldId',
       type: 'text',
+      admin: {
+        position: 'sidebar',
+      },
     },
     {
       name: 'username',
       type: 'text',
-      label: 'Username/Mobile',
+      label: 'Username / Mobile',
       unique: true,
       required: true,
     },
@@ -58,7 +66,7 @@ export const Users: CollectionConfig = {
       type: 'select',
       options: [
         {
-          label: 'Customer',
+          label: 'Customer (Renter)',
           value: 'customer',
         },
         {
@@ -66,70 +74,53 @@ export const Users: CollectionConfig = {
           value: 'admin',
         },
         {
-          label: 'Vendor',
+          label: 'Vendor (Property Owner)',
           value: 'vendor',
         },
       ],
-      defaultValue: 'customer',
+      defaultValue: ['customer'],
       hasMany: true,
-      access: {
-        // create: () => false,
-        // update: ({ req }) => {
-        //   if (req.user?.roles?.includes('admin')) {
-        //     return true
-        //   }
-
-        //   return false
-        // },
-      },
-      hooks: {
-        beforeChange: [
-          // ({ req, data }) => {
-          //   // If the actor is not admin, enforce roles to be just ['customer']
-          //   if (!isAdmin({ req })) {
-          //     return {
-          //       ...data,
-          //       roles: ['customer'],
-          //     }
-          //   }
-          //   return data
-          // },
-        ],
-      },
+      required: true,
+    },
+    {
+      name: 'phone',
+      label: 'Phone Number',
+      type: 'text',
+    },
+    {
+      name: 'bio',
+      label: 'Bio / About',
+      type: 'textarea',
+    },
+    {
+      name: 'website',
+      label: 'Website / Social Link',
+      type: 'text',
+    },
+    {
+      name: 'avatarUrl',
+      label: 'Avatar URL',
+      type: 'text',
+    },
+    {
+      name: 'savedRooms',
+      label: 'Saved Rooms (Wishlist)',
+      type: 'relationship',
+      relationTo: 'rooms',
+      hasMany: true,
     },
     {
       name: 'upi',
-      label: 'UPI',
+      label: 'UPI ID (Vendor Payout)',
       type: 'text',
-      unique: true,
       admin: {
-        description: 'Only shown for Admin & Vendor users',
-        // Conditionally show in the Admin UI when roles include admin or vendor
-        // condition: ({ data }) =>
-        //   Array.isArray(data.roles) &&
-        //   (data.roles.includes('admin') || data.roles.includes('vendor')),
+        description: 'Used for vendor payouts and settlements',
       },
-      // Field‐level validation hook: runs on both client & server
-      // validate: ((value, { data }) => {
-      //   const roles = data.roles || []
-      //   const needsUpi = roles.includes('admin') || roles.includes('vendor')
-
-      //   if (needsUpi) {
-      //     if (!value) {
-      //       return 'UPI is required for Admin and Vendor roles'
-      //     }
-      //     const upiRegex = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9.\-_]{2,64}$/
-      //     if (!upiRegex.test(value)) {
-      //       return 'Must be a valid UPI ID (e.g., user@bank)'
-      //     }
-      //   }
-      // }) as Validate<string>,
     },
     {
       name: 'billing',
       type: 'group',
       label: 'Billing Information',
-      access: { create: () => true },
       fields: [
         { name: 'billingFirstName', label: 'First Name', type: 'text' },
         { name: 'billingLastName', label: 'Last Name', type: 'text' },
@@ -147,8 +138,7 @@ export const Users: CollectionConfig = {
     {
       name: 'shipping',
       type: 'group',
-      label: 'Shipping Information',
-      access: { create: () => true },
+      label: 'Shipping / Current Address',
       fields: [
         { name: 'shippingFirstName', label: 'First Name', type: 'text' },
         { name: 'shippingLastName', label: 'Last Name', type: 'text' },

@@ -97,7 +97,11 @@ export default function CartPage() {
                   </td>
                   <td data-label="Image" className="p-2">
                     <Image
-                      src={item.featuredImage?.url || '/assets/images/placeholder.png'}
+                      src={
+                        (typeof item.featuredImage === 'object'
+                          ? (item.featuredImage as any)?.url
+                          : item.featuredImage) || '/images/placeholder.avif'
+                      }
                       alt={item.title}
                       width={80}
                       height={60}

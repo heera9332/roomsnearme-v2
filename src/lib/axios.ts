@@ -1,19 +1,33 @@
 // lib/axios.ts
 import axios from 'axios'
-// import { setupCache } from 'axios-cache-adapter'
 
-// const cache = setupCache({
-//   // how long to keep a GET response in ms:
-//   maxAge: 5 * 60 * 1000,          // 5 minutes :contentReference[oaicite:0]{index=0}
-//   // you can also configure what to exclude, a custom store, etc.
-// })
-
-// 2️⃣ Create axios instance using that cache adapter
-export const API_ENDPOINT = process.env.NEXT_PUBLIC_URL
+export const API_ENDPOINT = process.env.NEXT_PUBLIC_URL || ''
 
 const axiosInstance = axios.create({
   baseURL: API_ENDPOINT,
-  headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+// Request interceptor to attach JWT token from localStorage if present
+axiosInstance.interceptors.request.use((config) => {
+  if (typeof window !== 'undefined') {
+    try {
+      const storedAuth = localStorage.getItem('rooms-auth-storage')
+      if (storedAuth) {
+        const parsed = JSON.parse(storedAuth)
+        const token = parsed?.state?.token
+        if (token && !config.headers.Authorization) {
+          config.headers.Authorization = `JWT ${token}`
+        }
+      }
+    } catch {
+      // Ignore JSON parse errors
+    }
+  }
+  return config
 })
 
 export { axiosInstance as axios }

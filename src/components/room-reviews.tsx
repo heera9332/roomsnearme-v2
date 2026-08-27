@@ -80,16 +80,17 @@ const StarsDisplay = ({ rating }: { rating: number }) => {
 
 export const RoomReviews = () => {
   const { id } = useParams()
+  const roomId = Array.isArray(id) ? id[0] : id
   const [reviews, setReviews] = useState<Review[]>([])
   const [loading, setLoading] = useState<boolean>(false)
   const [fetchedOnce, setFetchedOnce] = useState(false)
 
-  const getReviews = useCallback(async (roomId: string) => {
+  const getReviews = useCallback(async (rId: string) => {
     setLoading(true)
     try {
       const res = await axios.get<ReviewsResponse>('/api/reviews', {
         params: {
-          'where[room][equals]': roomId,
+          'where[room][equals]': rId,
           depth: 1, // populate user
           sort: '-createdAt',
           limit: 20,
@@ -106,9 +107,9 @@ export const RoomReviews = () => {
   }, [])
 
   useEffect(() => {
-    if (!id) return
-    getReviews(id)
-  }, [id, getReviews])
+    if (!roomId) return
+    getReviews(roomId)
+  }, [roomId, getReviews])
 
   return (
     <Card className="border shadow-sm">

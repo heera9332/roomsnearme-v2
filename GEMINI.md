@@ -1,44 +1,26 @@
 # Antigravity & Gemini Rules: Payload CMS 3.x & Next.js 15
 
-## General Overview
-This project is built using:
-- **Payload CMS 3.40+** (App Router native)
-- **Next.js 15.3.0** (React 19, TypeScript, Tailwind CSS v4)
-- **MongoDB** (`@payloadcms/db-mongodb` with Mongoose adapter)
-- **RichText**: `@payloadcms/richtext-lexical`
-- **Storage**: S3 (`@payloadcms/storage-s3`)
-- **Email**: Nodemailer (`@payloadcms/email-nodemailer`)
+## Roles & Portals Architecture
+- **`admin` -> Payload Admin (`/admin`)**: Full platform control and CRUD over all collections.
+- **`vendor` -> Vendor Dashboard (`/dashboard`)**: Dedicated portal for property owners to manage their room listings, bookings, and payout UPI.
+- **`customer` -> WooCommerce-Style Account (`/my-account`)**: Dedicated portal for renters to manage bookings/orders, saved rooms (wishlist), addresses, and account details.
 
----
+## Room Data Visibility (Login-Gated)
+- **Room data is ONLY visible after login**.
+- Unauthenticated visitors on `/rooms` and `/rooms/[id]` must be presented with an authentication guard prompting login/registration.
+- In `src/collections/Rooms.ts`, `read: ({ req }) => Boolean(req.user)`.
 
-## Key Payload 3.x Guidelines
-
-### 1. Local API Usage
+## Payload 3.x Local API Guidelines
 - Server-only initialization:
   ```typescript
   import { getPayload } from 'payload'
   import config from '@payload-config'
   const payload = await getPayload({ config })
   ```
-- Always explicitly set `depth` (use `depth: 0` or `depth: 1` unless deeper nested relations are needed).
-- Never import `getPayload` or `@payload-config` inside `'use client'` files.
+- Explicit `depth`: Always pass `depth: 0` or `depth: 1` to prevent query overfetching.
+- Never import `getPayload` in Client Components (`'use client'`).
 
-### 2. Collections & Globals
-- Define collections in `src/collections/[CollectionName].ts`.
-- Register in `src/payload.config.ts`.
-- After modifying collection schemas, regenerate types with `npm run generate:types`.
-- Use generated types from `@/payload-types` (`Room`, `Booking`, `User`, `Media`, etc.).
-
-### 3. Access Control & Security
-- Place reusable access control helpers in `src/access/index.ts`.
-- Check `req.user` for authentication and roles (`admin`, `vendor`, `customer`).
-- Field-level access must protect role management and private data.
-- Pass `{ user: req.user, overrideAccess: false }` when executing queries on behalf of users.
-
-### 4. Hooks
-- Use `req.payload` within collection/field hooks for nested queries.
-- Return modified `data` in `beforeChange` and `beforeValidate` hooks.
-- Pass `context: { skipHooks: true }` in `afterChange` updates to prevent infinite loops.
-
-### 5. Next.js 15 App Router Conventions
-- Dynamic route parameters (`params` and `searchParams`) in `page.tsx` and `layout.tsx` are **Promises** in Next.js 15. Always `await params` and `await searchParams`.
+## Collections & Access Control
+- Reusable access helpers reside in `src/access/index.ts`.
+- Hooks: Always return modified `data` in `beforeChange` and `beforeValidate`. Use `context: { skipHooks: true }` in `afterChange` to avoid infinite loops.
+- Next.js 15: `params` and `searchParams` in server components are Promises and must be awaited.
