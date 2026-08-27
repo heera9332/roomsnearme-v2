@@ -2,15 +2,13 @@ import '../globals.css'
 import type { Metadata } from 'next'
 import Header from '@/components/header'
 import Footer from '@/components/footer'
-
-import { Jost, Manrope, Open_Sans } from 'next/font/google'
+import { Lexend } from 'next/font/google'
 import Script from 'next/script'
 
-const jost = Jost({ subsets: ['latin'], variable: '--font-jost' })
-const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope' })
-const openSans = Open_Sans({
+const lexend = Lexend({
   subsets: ['latin'],
-  variable: '--font-open-sans',
+  variable: '--font-lexend',
+  display: 'swap',
 })
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '') || 'https://roomsnearme.in'
@@ -71,7 +69,6 @@ export default function RootLayout({ children }: RootArgs) {
     logo: `${SITE_URL}/icons/icon-512.png`,
     sameAs: [
       'https://x.com/roomsnearme',
-      // add more socials if you have them
     ],
   }
 
@@ -87,8 +84,8 @@ export default function RootLayout({ children }: RootArgs) {
     },
   }
   return (
-    <html lang="en" className={`${jost.variable} ${manrope.variable} ${openSans.variable}`}>
-      <body className="antialiased">
+    <html lang="en" className={lexend.variable}>
+      <body className={`${lexend.className} antialiased`}>
         <Header />
         <div className="mt-[72px]">{children}</div>
         <Footer />
