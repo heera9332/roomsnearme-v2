@@ -41,7 +41,7 @@ function formatDate(dateStr?: string | null) {
 
 interface Args {
   params: Promise<{ id: string }>
-  searchParams?: Record<any, any>[]
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
 }
 
 export default function RoomSinglePage({ params }: Args) {
