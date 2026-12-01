@@ -144,7 +144,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       )}
 
       {/* Lexical RichText Body */}
-      <div className="prose prose-lg max-w-none text-gray-800 leading-relaxed mb-12">
+      <div className="prose prose-lg max-w-none text-gray-800 leading-relaxed mb-12 blog-content">
         <Content {...post} />
       </div>
 

@@ -95,7 +95,7 @@ export default function Footer() {
             <h2 className="!text-white text-xl sm:text-2xl font-bold mb-1">
               Looking for an affordable room or have one to list?
             </h2>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-slate-300">
               Explore verified rooms, PGs, and hostels across cities or connect with renters directly.
             </p>
           </div>
@@ -138,7 +138,7 @@ export default function Footer() {
               </div>
             </Link>
 
-            <p className="text-sm text-slate-400 leading-relaxed max-w-md">
+            <p className="text-sm text-slate-300 leading-relaxed max-w-md">
               Discover and book verified rooms, PGs, and shared accommodations easily. Compare
               monthly rent, inspect amenities, and reserve your stay with confidence.
             </p>
