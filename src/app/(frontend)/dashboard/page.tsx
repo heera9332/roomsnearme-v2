@@ -34,7 +34,47 @@ import { Card } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import type { Booking, Room } from '@/payload-types'
+
+const ROOM_STATUS_OPTIONS = [
+  { value: 'active', label: 'Active (Available)' },
+  { value: 'booked', label: 'Booked (Occupied)' },
+  { value: 'inactive', label: 'Inactive (Hidden)' },
+] as const
+
+const CITY_OPTIONS = [
+  { value: 'bhopal', label: 'Bhopal' },
+  { value: 'indore', label: 'Indore' },
+  { value: 'sagar', label: 'Sagar' },
+  { value: 'damoh', label: 'Damoh' },
+  { value: 'jabalpur', label: 'Jabalpur' },
+  { value: 'bina', label: 'Bina' },
+] as const
+
+const ROOM_TYPE_OPTIONS = [
+  { value: '1rk', label: '1 RK' },
+  { value: '1bhk', label: '1 BHK' },
+  { value: '2bhk', label: '2 BHK' },
+  { value: '3bhk', label: '3 BHK' },
+  { value: 'pg_male', label: 'PG (Male)' },
+  { value: 'pg_female', label: 'PG (Female)' },
+  { value: 'hostel', label: 'Hostel' },
+  { value: 'shared', label: 'Shared Room' },
+  { value: 'other', label: 'Other' },
+] as const
+
+const FURNISHING_OPTIONS = [
+  { value: 'unfurnished', label: 'Unfurnished' },
+  { value: 'semi', label: 'Semi-Furnished' },
+  { value: 'furnished', label: 'Fully Furnished' },
+] as const
 
 type VendorTab = 'overview' | 'rooms' | 'add-room' | 'bookings' | 'payout'
 
@@ -606,21 +646,29 @@ export default function VendorDashboardPage() {
                       </div>
 
                       <div className="flex items-center gap-2 flex-wrap">
-                        <select
+                        <Select
                           value={room.status || 'active'}
-                          onChange={(e) => handleUpdateRoomStatus(room.id, e.target.value)}
-                          className={`text-xs font-semibold px-2.5 py-1.5 rounded-lg border outline-none ${
-                            room.status === 'active'
-                              ? 'bg-green-50 text-green-700 border-green-200'
-                              : room.status === 'booked'
-                              ? 'bg-blue-50 text-blue-700 border-blue-200'
-                              : 'bg-gray-100 text-gray-700'
-                          }`}
+                          onValueChange={(value) => handleUpdateRoomStatus(room.id, value)}
                         >
-                          <option value="active">Active (Available)</option>
-                          <option value="booked">Booked (Occupied)</option>
-                          <option value="inactive">Inactive (Hidden)</option>
-                        </select>
+                          <SelectTrigger
+                            className={`h-8 w-auto min-w-[155px] text-xs font-semibold px-2.5 py-1.5 rounded-lg cursor-pointer ${
+                              room.status === 'active'
+                                ? 'bg-green-50 text-green-700 border-green-200'
+                                : room.status === 'booked'
+                                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                : 'bg-gray-100 text-gray-700'
+                            }`}
+                          >
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {ROOM_STATUS_OPTIONS.map((opt) => (
+                              <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                                {opt.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
 
                         <Link
                           href={`/rooms/${room.id}`}
@@ -658,20 +706,21 @@ export default function VendorDashboardPage() {
 
                   <div>
                     <Label htmlFor="city">City</Label>
-                    <select
-                      id="city"
+                    <Select
                       value={newRoom.city}
-                      onChange={(e) => setNewRoom({ ...newRoom, city: e.target.value })}
-                      className="w-full h-10 px-3 border rounded-md text-sm bg-white"
-                      required
+                      onValueChange={(value) => setNewRoom({ ...newRoom, city: value })}
                     >
-                      <option value="bhopal">Bhopal</option>
-                      <option value="indore">Indore</option>
-                      <option value="sagar">Sagar</option>
-                      <option value="damoh">Damoh</option>
-                      <option value="jabalpur">Jabalpur</option>
-                      <option value="bina">Bina</option>
-                    </select>
+                      <SelectTrigger id="city" className="bg-white cursor-pointer">
+                        <SelectValue placeholder="Select city" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CITY_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div>
@@ -687,23 +736,21 @@ export default function VendorDashboardPage() {
 
                   <div>
                     <Label htmlFor="type">Room Type</Label>
-                    <select
-                      id="type"
+                    <Select
                       value={newRoom.type}
-                      onChange={(e) => setNewRoom({ ...newRoom, type: e.target.value })}
-                      className="w-full h-10 px-3 border rounded-md text-sm bg-white"
-                      required
+                      onValueChange={(value) => setNewRoom({ ...newRoom, type: value })}
                     >
-                      <option value="1rk">1 RK</option>
-                      <option value="1bhk">1 BHK</option>
-                      <option value="2bhk">2 BHK</option>
-                      <option value="3bhk">3 BHK</option>
-                      <option value="pg_male">PG (Male)</option>
-                      <option value="pg_female">PG (Female)</option>
-                      <option value="hostel">Hostel</option>
-                      <option value="shared">Shared Room</option>
-                      <option value="other">Other</option>
-                    </select>
+                      <SelectTrigger id="type" className="bg-white cursor-pointer">
+                        <SelectValue placeholder="Select room type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ROOM_TYPE_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div>
@@ -720,16 +767,21 @@ export default function VendorDashboardPage() {
 
                   <div>
                     <Label htmlFor="furnishing">Furnishing</Label>
-                    <select
-                      id="furnishing"
+                    <Select
                       value={newRoom.furnishing}
-                      onChange={(e) => setNewRoom({ ...newRoom, furnishing: e.target.value })}
-                      className="w-full h-10 px-3 border rounded-md text-sm bg-white"
+                      onValueChange={(value) => setNewRoom({ ...newRoom, furnishing: value })}
                     >
-                      <option value="unfurnished">Unfurnished</option>
-                      <option value="semi">Semi-Furnished</option>
-                      <option value="furnished">Fully Furnished</option>
-                    </select>
+                      <SelectTrigger id="furnishing" className="bg-white cursor-pointer">
+                        <SelectValue placeholder="Select furnishing" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {FURNISHING_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div>
