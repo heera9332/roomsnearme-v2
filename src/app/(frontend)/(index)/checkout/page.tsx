@@ -3,6 +3,9 @@
 
 import './page.css'
 import { useCartStore } from '@/store/cart-store'
+import { useAuthStore } from '@/store/auth-store'
+import { RoomsAuthGuard } from '@/components/rooms-auth-guard'
+import { Loader2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -40,9 +43,14 @@ const emptyShipping = {
 }
 
 export default function CheckoutPage() {
+  const { isAuthenticated, isLoading: authLoading, hasCheckedAuth, fetchMe } = useAuthStore()
   const items = useCartStore((s) => s.items)
   const clearCart = useCartStore((s) => s.clearCart)
   const router = useRouter()
+
+  useEffect(() => {
+    fetchMe()
+  }, [fetchMe])
 
   // Main email, name, role for the user
   const [loading, setLoading] = useState(false)
@@ -139,7 +147,28 @@ export default function CheckoutPage() {
       // @ts-ignore
       setVendorId(vendorId)
     }
-  }, [])
+  }, [items])
+
+  if (!hasCheckedAuth || (authLoading && !isAuthenticated)) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <RoomsAuthGuard
+          title="Sign In to Checkout"
+          description="Room bookings and checkout are only available to signed-in users."
+          redirectTo="/checkout"
+          signInLabel="Sign In to Checkout"
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-4 grid grid-cols-1 md:grid-cols-2 gap-8">

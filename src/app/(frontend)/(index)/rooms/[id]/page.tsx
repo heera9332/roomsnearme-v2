@@ -12,10 +12,6 @@ import {
   CalendarPlus,
   MessageCircleQuestion,
   MapPin,
-  Lock,
-  LogIn,
-  UserPlus,
-  ShieldCheck,
   CheckCircle,
   Phone,
   ArrowLeft,
@@ -31,6 +27,7 @@ import { RoomReviews } from '@/components/room-reviews'
 import { WriteReview } from '@/components/room-review-form'
 import RelatedRooms from '@/components/related-rooms'
 import { RoomPageSkeleton } from '@/components/skeleton/single-room'
+import { RoomsAuthGuard } from '@/components/rooms-auth-guard'
 
 // --- utils ---
 function formatDate(dateStr?: string | null) {
@@ -47,7 +44,7 @@ interface Args {
 export default function RoomSinglePage({ params }: Args) {
   const { id } = use(params)
 
-  const { isAuthenticated, isLoading: authLoading, fetchMe } = useAuthStore()
+  const { isAuthenticated, isLoading: authLoading, hasCheckedAuth, fetchMe } = useAuthStore()
 
   const [room, setRoom] = useState<Room | null>(null)
   const [loading, setLoading] = useState(true)
@@ -65,7 +62,7 @@ export default function RoomSinglePage({ params }: Args) {
   useEffect(() => {
     let active = true
     async function fetchRoomById(rid: string) {
-      if (!isAuthenticated) return
+      if (!hasCheckedAuth || !isAuthenticated) return
       setLoading(true)
       try {
         const res = await axios.get(`/api/rooms/${rid}`)
@@ -78,59 +75,34 @@ export default function RoomSinglePage({ params }: Args) {
         if (active) setLoading(false)
       }
     }
-    if (id && isAuthenticated) {
+    if (hasCheckedAuth && !isAuthenticated) {
+      setRoom(null)
+      setLoading(false)
+    } else if (id && hasCheckedAuth && isAuthenticated) {
       fetchRoomById(id)
     }
     return () => {
       active = false
     }
-  }, [id, isAuthenticated])
+  }, [id, isAuthenticated, hasCheckedAuth])
+
+  // Wait for session verification before showing room data or guard
+  if (!hasCheckedAuth || (authLoading && !isAuthenticated)) {
+    return <RoomPageSkeleton />
+  }
 
   // Show Auth Guard if user is not logged in
-  if (!isAuthenticated && !authLoading) {
+  if (!isAuthenticated) {
     return (
-      <div className="mt-20 p-4 max-w-3xl mx-auto">
-        <div className="mb-4">
-          <Link href="/rooms" className="text-sm text-gray-500 hover:text-primary flex items-center gap-1">
-            <ArrowLeft className="w-4 h-4" /> Back to Rooms Catalog
-          </Link>
-        </div>
-
-        <Card className="p-8 md:p-12 text-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 border-blue-100 rounded-2xl shadow-sm">
-          <div className="w-16 h-16 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <Lock className="w-8 h-8" />
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">
-            Room Details are Login-Protected
-          </h1>
-          <p className="text-gray-600 max-w-md mx-auto mb-6 text-sm leading-relaxed">
-            Please log in or create an account to view full photos, exact location, rent breakdown, owner contact, and proceed with booking.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
-            <Link
-              href={`/auth?action=login&redirect_to=/rooms/${id}`}
-              className="flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:bg-primary/90 transition text-sm shadow-sm"
-            >
-              <LogIn className="w-4 h-4" /> Sign In to View Details
-            </Link>
-            <Link
-              href={`/auth?action=register&role=customer&redirect_to=/rooms/${id}`}
-              className="flex items-center justify-center gap-2 bg-white text-gray-800 border border-gray-300 px-6 py-3 rounded-xl font-semibold hover:bg-gray-50 transition text-sm"
-            >
-              <UserPlus className="w-4 h-4" /> Create Free Account
-            </Link>
-          </div>
-
-          <div className="mt-8 pt-6 border-t flex items-center justify-center gap-6 text-xs text-gray-500">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-green-600" /> Verified Owner Contacts
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-blue-600" /> Direct Booking Support
-            </span>
-          </div>
-        </Card>
+      <div className="mt-12 px-4">
+        <RoomsAuthGuard
+          title="Room Details are Login-Protected"
+          description="Please log in or create an account to view full photos, exact location, rent breakdown, owner contact, and proceed with booking."
+          redirectTo={`/rooms/${id}`}
+          signInLabel="Sign In to View Details"
+          backHref="/rooms"
+          backLabel="Back to Rooms Catalog"
+        />
       </div>
     )
   }

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { axios } from '@/lib/axios'
 import type { User } from '@/payload-types'
+import { useAppStore } from './app-store'
 
 export type UserRole = 'admin' | 'vendor' | 'customer'
 
@@ -10,6 +11,7 @@ interface AuthState {
   token: string | null
   isAuthenticated: boolean
   isLoading: boolean
+  hasCheckedAuth: boolean
 
   // Actions
   fetchMe: () => Promise<User | null>
@@ -36,6 +38,9 @@ interface AuthState {
   isCustomer: () => boolean
 }
 
+let authEpoch = 0
+let fetchMeInFlight: Promise<User | null> | null = null
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
@@ -43,39 +48,58 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       isAuthenticated: false,
       isLoading: false,
+      hasCheckedAuth: false,
 
       setUser: (user) => {
         set({
           user,
           isAuthenticated: Boolean(user),
+          hasCheckedAuth: true,
         })
       },
 
       fetchMe: async () => {
+        if (fetchMeInFlight) return fetchMeInFlight
+        const epoch = authEpoch
         set({ isLoading: true })
-        try {
-          const res = await axios.get('/api/users/me')
-          const user = res.data?.user || null
-          const token = res.data?.token || null
-          set({
-            user,
-            token,
-            isAuthenticated: Boolean(user),
-            isLoading: false,
-          })
-          return user
-        } catch {
-          set({
-            user: null,
-            token: null,
-            isAuthenticated: false,
-            isLoading: false,
-          })
-          return null
-        }
+        fetchMeInFlight = (async () => {
+          try {
+            const res = await axios.get('/api/users/me')
+            const user = res.data?.user || null
+            const token = res.data?.token || null
+            if (epoch !== authEpoch) return get().user
+            if (!user) {
+              useAppStore.getState().clearRooms()
+            }
+            set({
+              user,
+              token,
+              isAuthenticated: Boolean(user),
+              isLoading: false,
+              hasCheckedAuth: true,
+            })
+            return user
+          } catch {
+            if (epoch !== authEpoch) return get().user
+            useAppStore.getState().clearRooms()
+            set({
+              user: null,
+              token: null,
+              isAuthenticated: false,
+              isLoading: false,
+              hasCheckedAuth: true,
+            })
+            return null
+          } finally {
+            fetchMeInFlight = null
+          }
+        })()
+        return fetchMeInFlight
       },
 
       login: async ({ identifier, password }) => {
+        authEpoch += 1
+        fetchMeInFlight = null
         set({ isLoading: true })
         try {
           // Payload login supports email or username via loginWithUsername
@@ -93,6 +117,7 @@ export const useAuthStore = create<AuthState>()(
             token,
             isAuthenticated: true,
             isLoading: false,
+            hasCheckedAuth: true,
           })
 
           const roles: string[] = (user?.roles as string[]) || []
@@ -115,6 +140,8 @@ export const useAuthStore = create<AuthState>()(
       },
 
       register: async ({ email, password, username, name, role = 'customer' }) => {
+        authEpoch += 1
+        fetchMeInFlight = null
         set({ isLoading: true })
         try {
           // 1. Create user in Payload
@@ -142,6 +169,7 @@ export const useAuthStore = create<AuthState>()(
             token,
             isAuthenticated: true,
             isLoading: false,
+            hasCheckedAuth: true,
           })
 
           const primaryRole: UserRole = role
@@ -157,17 +185,21 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: async () => {
+        authEpoch += 1
+        fetchMeInFlight = null
         set({ isLoading: true })
         try {
           await axios.post('/api/users/logout')
         } catch {
           // ignore error on logout
         } finally {
+          useAppStore.getState().clearRooms()
           set({
             user: null,
             token: null,
             isAuthenticated: false,
             isLoading: false,
+            hasCheckedAuth: true,
           })
         }
       },

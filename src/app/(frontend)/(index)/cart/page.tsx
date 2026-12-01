@@ -1,10 +1,13 @@
 'use client'
 import './cart.css'
 import { useCartStore } from '@/store/cart-store'
+import { useAuthStore } from '@/store/auth-store'
+import { RoomsAuthGuard } from '@/components/rooms-auth-guard'
+import { Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 function getDaysDiff(checkIn: string, checkOut: string) {
   if (!checkIn || !checkOut) return 1
@@ -20,12 +23,38 @@ function formatDate(dateStr: string | Date) {
 }
 
 export default function CartPage() {
+  const { isAuthenticated, isLoading: authLoading, hasCheckedAuth, fetchMe } = useAuthStore()
   const items = useCartStore((state) => state.items)
   const removeFromCart = useCartStore((state) => state.removeFromCart)
   const clearCart = useCartStore((state) => state.clearCart)
   const router = useRouter()
 
   const [dates, setDates] = useState<{ [id: string]: { checkIn: string; checkOut: string } }>({})
+
+  useEffect(() => {
+    fetchMe()
+  }, [fetchMe])
+
+  if (!hasCheckedAuth || (authLoading && !isAuthenticated)) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <RoomsAuthGuard
+          title="Sign In to View Your Cart"
+          description="Selected rooms and booking details are only available to signed-in users."
+          redirectTo="/cart"
+          signInLabel="Sign In to Continue"
+        />
+      </div>
+    )
+  }
 
   const handleDateChange = (id: string, key: 'checkIn' | 'checkOut', value: string) => {
     setDates((prev) => ({

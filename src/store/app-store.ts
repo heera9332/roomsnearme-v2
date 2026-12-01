@@ -19,6 +19,7 @@ interface AppState {
     minPrice?: number
     maxPrice?: number
   }) => Promise<void>
+  clearRooms: () => void
   getRoom: (id: string) => Room | null
   getPost: (id: string) => Post | null
   loadPosts: () => Promise<void>
@@ -44,6 +45,8 @@ export const useAppStore = create<AppState>()(
         return rooms1.length ? rooms1[0] : null
       },
 
+      clearRooms: () => set({ rooms: [], totalRooms: 0 }),
+
       loadRooms: async (query) => {
         try {
           const q = query?.s || ''
@@ -68,6 +71,7 @@ export const useAppStore = create<AppState>()(
           })
         } catch (error) {
           console.log('failed to load rooms', error)
+          set({ rooms: [], totalRooms: 0 })
         } finally {
           set({ loadingRooms: false })
         }
@@ -105,6 +109,10 @@ export const useAppStore = create<AppState>()(
         // await axios.post(`/api/posts/${id}/like`);
       },
     }),
-    { name: 'rooms-app-storage' },
+    {
+      name: 'rooms-app-storage',
+      // Never persist room listings in localStorage; rooms require an active authenticated session
+      partialize: (state) => ({ posts: state.posts }),
+    },
   ),
 )

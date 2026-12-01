@@ -7,9 +7,10 @@ import Link from 'next/link'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAppStore } from '@/store/app-store'
 import { useAuthStore } from '@/store/auth-store'
-import { useSearchParams, useRouter } from 'next/navigation'
+import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { Room } from '@/payload-types'
-import { Search, MapPin, IndianRupee, Lock, LogIn, UserPlus, ShieldCheck } from 'lucide-react'
+import { Search, MapPin, IndianRupee, Loader2 } from 'lucide-react'
+import { RoomsAuthGuard } from '@/components/rooms-auth-guard'
 
 interface RoomsListProps {
   showSearch?: boolean
@@ -18,9 +19,10 @@ interface RoomsListProps {
 
 export default function RoomsList({ showSearch = false, showPagination = false }: RoomsListProps) {
   const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  const { isAuthenticated, user, fetchMe, isLoading: authLoading } = useAuthStore()
+  const { isAuthenticated, fetchMe, isLoading: authLoading, hasCheckedAuth } = useAuthStore()
 
   const rooms = useAppStore((s) => s.rooms)
   const loadRooms = useAppStore((s) => s.loadRooms)
@@ -61,9 +63,9 @@ export default function RoomsList({ showSearch = false, showPagination = false }
     router.push(`/rooms?${sp.toString()}`)
   }
 
-  // fetch on param change only when authenticated
+  // fetch on param change only when session is verified as authenticated
   useEffect(() => {
-    if (isAuthenticated) {
+    if (hasCheckedAuth && isAuthenticated) {
       loadRooms({
         s: searchParams.get('s') || '',
         page: Number(searchParams.get('page')) || 1,
@@ -73,7 +75,7 @@ export default function RoomsList({ showSearch = false, showPagination = false }
         maxPrice: Number(searchParams.get('maxPrice')) || 99999,
       })
     }
-  }, [searchParams, loadRooms, isAuthenticated])
+  }, [searchParams, loadRooms, isAuthenticated, hasCheckedAuth])
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
@@ -91,61 +93,22 @@ export default function RoomsList({ showSearch = false, showPagination = false }
   const showSkeletons = !hasFetched || loading
   const showEmpty = hasFetched && !loading && (!rooms || rooms.length === 0)
 
-  // If user is not authenticated: Show Login Protection Screen
-  if (!isAuthenticated && !authLoading) {
+  const qs = searchParams.toString()
+  const redirectTarget =
+    pathname && pathname !== '/' ? `${pathname}${qs ? `?${qs}` : ''}` : '/rooms'
+
+  // Wait for server session check before exposing room UI
+  if (!hasCheckedAuth || (authLoading && !isAuthenticated)) {
     return (
-      <div className="py-8">
-        <div className="bg-gradient-to-br from-blue-50 via-white to-indigo-50 border border-blue-100 rounded-2xl p-8 md:p-12 text-center max-w-3xl mx-auto shadow-sm">
-          <div className="w-16 h-16 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <Lock className="w-8 h-8" />
-          </div>
-          <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">
-            Room Listings are Protected
-          </h2>
-          <p className="text-gray-600 max-w-lg mx-auto mb-6 text-sm md:text-base leading-relaxed">
-            To ensure verified listings, genuine tenant inquiries, and privacy, full room data, pricing details, and owner contact info are visible exclusively to logged-in members.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
-            <Link
-              href="/auth?action=login&redirect_to=/rooms"
-              className="flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:bg-primary/90 transition shadow-sm text-sm"
-            >
-              <LogIn className="w-4 h-4" /> Sign In to View Rooms
-            </Link>
-            <Link
-              href="/auth?action=register&role=customer&redirect_to=/rooms"
-              className="flex items-center justify-center gap-2 bg-white text-gray-800 border border-gray-300 px-6 py-3 rounded-xl font-semibold hover:bg-gray-50 transition text-sm"
-            >
-              <UserPlus className="w-4 h-4" /> Create Free Account
-            </Link>
-          </div>
-
-          <div className="mt-8 pt-6 border-t flex items-center justify-center gap-6 text-xs text-gray-500">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-green-600" /> 100% Verified Properties
-            </span>
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-green-600" /> No Fake Listings
-            </span>
-          </div>
-        </div>
-
-        {/* Blurred preview placeholders */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 mt-10 opacity-40 blur-[2px] pointer-events-none select-none">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-white shadow rounded-lg overflow-hidden border">
-              <div className="w-full h-44 bg-gray-200" />
-              <div className="p-4 space-y-2">
-                <div className="h-4 bg-gray-300 rounded w-3/4" />
-                <div className="h-3 bg-gray-200 rounded w-1/2" />
-                <div className="h-4 bg-gray-300 rounded w-1/3" />
-              </div>
-            </div>
-          ))}
-        </div>
+      <div className="py-16 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     )
+  }
+
+  // If user is not authenticated: Show Login Protection Screen
+  if (!isAuthenticated) {
+    return <RoomsAuthGuard redirectTo={redirectTarget} showPreviewSkeletons />
   }
 
   return (

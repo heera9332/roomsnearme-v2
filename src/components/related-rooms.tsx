@@ -12,6 +12,7 @@ import 'swiper/css/pagination'
 import 'swiper/css/navigation'
 import { Button } from './ui/button'
 import { Skeleton } from './ui/skeleton'
+import { useAuthStore } from '@/store/auth-store'
 
 interface Room {
   id: string
@@ -24,6 +25,7 @@ interface Room {
 
 export default function RelatedRooms({ room }: { room: Room }) {
   const city = room.city
+  const { isAuthenticated, hasCheckedAuth } = useAuthStore()
   const prevRef = useRef<HTMLDivElement | null>(null)
   const nextRef = useRef<HTMLDivElement | null>(null)
   const [nav, setNav] = useState<{ prev: HTMLDivElement | null; next: HTMLDivElement | null }>({
@@ -39,7 +41,10 @@ export default function RelatedRooms({ room }: { room: Room }) {
   }, [])
 
   useEffect(() => {
-    if (!city) return
+    if (!city || !hasCheckedAuth || !isAuthenticated) {
+      setRooms([])
+      return
+    }
     setLoading(true)
     axios
       .get('/api/rooms', {
@@ -55,7 +60,7 @@ export default function RelatedRooms({ room }: { room: Room }) {
         toast.error('Failed to load rooms')
       })
       .finally(() => setLoading(false))
-  }, [city])
+  }, [city, hasCheckedAuth, isAuthenticated])
 
   const slides = useMemo(() => {
     if (loading) {
@@ -104,6 +109,10 @@ export default function RelatedRooms({ room }: { room: Room }) {
       </SwiperSlide>
     ))
   }, [loading, rooms])
+
+  if (!hasCheckedAuth || !isAuthenticated) {
+    return null
+  }
 
   return (
     <div className="w-full relative">
