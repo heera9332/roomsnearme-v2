@@ -2,6 +2,7 @@ import '../globals.css'
 import type { Metadata } from 'next'
 import Header from '@/components/header'
 import Footer from '@/components/footer'
+import { CookieBanner } from '@/components/cookie-banner'
 import { Lexend } from 'next/font/google'
 import Script from 'next/script'
 
@@ -89,6 +90,7 @@ export default function RootLayout({ children }: RootArgs) {
         <Header />
         <div className="mt-[72px]">{children}</div>
         <Footer />
+        <CookieBanner />
         <script
           type="application/ld+json"
           suppressHydrationWarning
