@@ -410,7 +410,7 @@ function MyAccountContent() {
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div>
                     <h3 className="text-lg font-bold text-white">Looking for your next home?</h3>
-                    <p className="text-blue-200 text-sm mt-1">
+                    <p className="text-blue-100 text-sm mt-1">
                       Explore verified 1 RK, 1 BHK, 2 BHK, and PG listings in top cities.
                     </p>
                   </div>

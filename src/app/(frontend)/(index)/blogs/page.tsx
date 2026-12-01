@@ -150,10 +150,10 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
           </Card>
 
           {/* Quick Help Card */}
-          <Card className="p-5 rounded-xl border bg-gradient-to-br from-blue-900 to-indigo-900 text-white shadow-sm">
+          <Card className="p-5 rounded-xl border-0 bg-gradient-to-br from-blue-900 to-indigo-900 text-white shadow-sm">
             <BookOpen className="w-8 h-8 text-amber-400 mb-3" />
             <h3 className="font-bold text-base mb-1 text-white">Looking for a Room?</h3>
-            <p className="text-xs text-blue-200 leading-relaxed mb-4">
+            <p className="text-xs text-blue-100 leading-relaxed mb-4">
               Explore verified 1 RK, 1 BHK, 2 BHK, and PG listings in top cities.
             </p>
             <Link
