@@ -6,9 +6,11 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Card } from '@/components/ui/card'
 import { Calendar } from '@/components/ui/calendar'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import {
+  CalendarIcon,
   CalendarPlus,
   MessageCircleQuestion,
   MapPin,
@@ -16,13 +18,15 @@ import {
   Phone,
   ArrowLeft,
 } from 'lucide-react'
+import { format, differenceInCalendarDays } from 'date-fns'
+import type { DateRange } from 'react-day-picker'
+import { cn, getUniquePhotos } from '@/lib/utils'
 import { useCartStore } from '@/store/cart-store'
 import { useAuthStore } from '@/store/auth-store'
 import { useRouter } from 'next/navigation'
 import { Room } from '@/payload-types'
 import RoomGallery from '@/components/room-gallary'
 import Content from '@/components/content'
-import { getUniquePhotos } from '@/lib/utils'
 import { RoomReviews } from '@/components/room-reviews'
 import { WriteReview } from '@/components/room-review-form'
 import RelatedRooms from '@/components/related-rooms'
@@ -49,8 +53,8 @@ export default function RoomSinglePage({ params }: Args) {
   const [room, setRoom] = useState<Room | null>(null)
   const [loading, setLoading] = useState(true)
   const [quantity, setQuantity] = useState(1)
-  const [checkInDate, setCheckInDate] = useState<Date | null>(null)
-  const [checkOutDate, setCheckOutDate] = useState<Date | null>(null)
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
+  const [dateError, setDateError] = useState<string | null>(null)
 
   const addToCart = useCartStore((state) => state.addToCart)
   const router = useRouter()
@@ -129,10 +133,11 @@ export default function RoomSinglePage({ params }: Args) {
 
   function handleAddToCart() {
     if (!room) return
-    if (!checkInDate || !checkOutDate) {
-      alert('Please select check-in and check-out dates.')
+    if (!dateRange?.from || !dateRange?.to) {
+      setDateError('Please select check-in and check-out dates.')
       return
     }
+    setDateError(null)
     addToCart({
       id: room.id,
       title: room.title,
@@ -140,11 +145,19 @@ export default function RoomSinglePage({ params }: Args) {
       quantity,
       vendor: room.vendor as any,
       featuredImage: (room.featuredImage as any)?.url || '',
-      checkInDate: checkInDate.toISOString(),
-      checkOutDate: checkOutDate.toISOString(),
+      checkInDate: dateRange.from.toISOString(),
+      checkOutDate: dateRange.to.toISOString(),
     })
     router.push('/checkout')
   }
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  const selectedDays =
+    dateRange?.from && dateRange?.to
+      ? Math.max(1, differenceInCalendarDays(dateRange.to, dateRange.from))
+      : 0
 
   const mergedPhotos = getUniquePhotos([...(room.photos || []), room.featuredImage])
 
@@ -296,13 +309,74 @@ export default function RoomSinglePage({ params }: Args) {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase">Check-in Date</label>
-                <Calendar mode="single" selected={checkInDate || undefined} onSelect={(d) => setCheckInDate(d || null)} className="w-full border rounded-lg p-2" />
-              </div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase">
+                  Check-in &amp; Check-out Dates
+                </label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      id="stay-dates"
+                      type="button"
+                      variant="outline"
+                      className={cn(
+                        'w-full justify-start text-left font-normal h-auto py-2.5 px-3 cursor-pointer',
+                        !dateRange?.from && 'text-muted-foreground',
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4 shrink-0 text-primary" />
+                      <span className="truncate">
+                        {dateRange?.from ? (
+                          dateRange.to ? (
+                            <>
+                              {format(dateRange.from, 'LLL dd, y')} –{' '}
+                              {format(dateRange.to, 'LLL dd, y')}
+                            </>
+                          ) : (
+                            `${format(dateRange.from, 'LLL dd, y')} – Select check-out`
+                          )
+                        ) : (
+                          'Pick check-in & check-out dates'
+                        )}
+                      </span>
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="end">
+                    <Calendar
+                      mode="range"
+                      defaultMonth={dateRange?.from ?? today}
+                      selected={dateRange}
+                      onSelect={(range) => {
+                        setDateRange(range)
+                        if (range?.from && range?.to) setDateError(null)
+                      }}
+                      disabled={{ before: today }}
+                      min={1}
+                      numberOfMonths={2}
+                      autoFocus
+                    />
+                  </PopoverContent>
+                </Popover>
 
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase">Check-out Date</label>
-                <Calendar mode="single" selected={checkOutDate || undefined} onSelect={(d) => setCheckOutDate(d || null)} className="w-full border rounded-lg p-2" />
+                {dateRange?.from && dateRange?.to && (
+                  <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg bg-gray-50 border p-2.5 text-xs">
+                    <div>
+                      <span className="text-gray-500 block">Check-in</span>
+                      <span className="font-semibold text-gray-900">
+                        {format(dateRange.from, 'dd MMM yyyy')}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 block">
+                        Check-out ({selectedDays} {selectedDays === 1 ? 'night' : 'nights'})
+                      </span>
+                      <span className="font-semibold text-gray-900">
+                        {format(dateRange.to, 'dd MMM yyyy')}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {dateError && <p className="mt-1.5 text-xs text-red-600 font-medium">{dateError}</p>}
               </div>
 
               <div>
