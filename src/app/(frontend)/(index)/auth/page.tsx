@@ -1,6 +1,9 @@
 // app/auth/page.tsx
 import type { Metadata } from 'next'
-import AuthPageClient from './page.client'
+import { Suspense } from 'react'
+import { Loader2 } from 'lucide-react'
+import { AuthView } from '@/features/auth/components/auth-view'
+import { parseAuthAction, parseAuthRole } from '@/features/auth/types'
 
 // Optional: SEO metadata for /auth
 export const metadata: Metadata = {
@@ -46,25 +49,13 @@ type Props = {
   }>
 }
 
-import { Suspense } from 'react'
-import { Loader2 } from 'lucide-react'
-
 // Server Component: reads search params, applies defaults, and renders the client UI
 export default async function Page({ searchParams }: Props) {
   const sp = (await searchParams) || {}
 
-  const actionParam = (sp.action || 'login') as
-    | 'login'
-    | 'register'
-    | 'forgot-password'
-    | 'reset-password'
-    | 'logout'
-
-  const roleParam = (sp.role || 'customer') as 'vendor' | 'customer'
-
-  const redirectTo = sp.redirect_to || '/my-account'
-
-  // Pass any reset token through if present
+  const actionParam = parseAuthAction(sp.action)
+  const roleParam = parseAuthRole(sp.role)
+  const redirectTo = sp.redirect_to || ''
   const token = sp.token || ''
 
   return (
@@ -75,7 +66,7 @@ export default async function Page({ searchParams }: Props) {
         </div>
       }
     >
-      <AuthPageClient
+      <AuthView
         initialAction={actionParam}
         initialRole={roleParam}
         initialRedirectTo={redirectTo}
