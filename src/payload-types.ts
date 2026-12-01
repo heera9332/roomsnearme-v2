@@ -243,6 +243,14 @@ export interface Room {
   photos?: (string | Media)[] | null;
   status?: ('active' | 'inactive' | 'booked') | null;
   reviews?: (string | null) | Review;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (string | null) | Media;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -325,6 +333,14 @@ export interface Post {
   publishedDate: string;
   featuredImage?: (string | null) | Media;
   likes?: number | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (string | null) | Media;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -861,6 +877,13 @@ export interface PostsSelect<T extends boolean = true> {
   publishedDate?: T;
   featuredImage?: T;
   likes?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -942,6 +965,13 @@ export interface RoomsSelect<T extends boolean = true> {
   photos?: T;
   status?: T;
   reviews?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

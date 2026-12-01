@@ -20,20 +20,27 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   const post: Post | null = await queryPostBySlug({ slug })
   if (!post) return {}
 
-  const imgUrl =
+  const metaImgUrl =
+    typeof post.meta?.image === 'object' && post.meta.image?.url ? post.meta.image.url : null
+  const featuredImgUrl =
     typeof post.featuredImage === 'object' && post.featuredImage?.url
       ? post.featuredImage.url
-      : 'https://roomsnearme.in/og/blog.png'
+      : null
+  const imgUrl = metaImgUrl || featuredImgUrl || 'https://roomsnearme.in/og/blog.png'
+
+  const metaTitle = post.meta?.title || `${post.title} | RoomsNearMe Blog`
+  const metaDescription =
+    post.meta?.description || post.excerpt || `Read article: ${post.title} on RoomsNearMe.`
 
   return {
-    title: `${post.title} | RoomsNearMe Blog`,
-    description: post.excerpt || `Read article: ${post.title} on RoomsNearMe.`,
+    title: metaTitle,
+    description: metaDescription,
     alternates: {
       canonical: `https://roomsnearme.in/blogs/${slug}`,
     },
     openGraph: {
-      title: post.title,
-      description: post.excerpt || '',
+      title: post.meta?.title || post.title,
+      description: post.meta?.description || post.excerpt || '',
       images: [{ url: imgUrl, width: 1200, height: 630, alt: post.title }],
       url: `https://roomsnearme.in/blogs/${slug}`,
       type: 'article',
@@ -41,8 +48,8 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
     },
     twitter: {
       card: 'summary_large_image',
-      title: post.title,
-      description: post.excerpt || '',
+      title: post.meta?.title || post.title,
+      description: post.meta?.description || post.excerpt || '',
       images: [imgUrl],
     },
   }

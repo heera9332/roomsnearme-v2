@@ -5,6 +5,7 @@ import nodemailer from 'nodemailer'
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
+import { seoPlugin } from '@payloadcms/plugin-seo'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -151,6 +152,40 @@ export default buildConfig({
         },
         region: process.env.S3_REGION,
         endpoint: process.env.S3_ENDPOINT,
+      },
+    }),
+
+    seoPlugin({
+      collections: ['posts'],
+      uploadsCollection: 'media',
+      tabbedUI: true,
+      generateTitle: ({ doc }) => (doc?.title ? `${doc.title} | Rooms Near Me` : 'Rooms Near Me'),
+      generateDescription: ({ doc, collectionSlug }) => {
+        if (doc?.excerpt) return doc.excerpt
+        if (collectionSlug === 'rooms' && doc?.title) {
+          const location = [doc.area, doc.city].filter(Boolean).join(', ')
+          return location
+            ? `${doc.title} in ${location} — View rent, amenities, and book on Rooms Near Me.`
+            : `${doc.title} — View rent, amenities, and book on Rooms Near Me.`
+        }
+        return doc?.title ? `${doc.title} — Rooms Near Me` : ''
+      },
+      generateImage: ({ doc }) => {
+        if (!doc?.featuredImage) return ''
+        return typeof doc.featuredImage === 'object'
+          ? doc.featuredImage?.id || ''
+          : doc.featuredImage
+      },
+      generateURL: ({ doc, collectionSlug }) => {
+        const siteUrl =
+          process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '') || 'https://roomsnearme.in'
+        if (collectionSlug === 'posts' && doc?.slug) {
+          return `${siteUrl}/blogs/${doc.slug}`
+        }
+        if (collectionSlug === 'rooms' && doc?.id) {
+          return `${siteUrl}/rooms/${doc.id}`
+        }
+        return siteUrl
       },
     }),
   ],
