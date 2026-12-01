@@ -1,4 +1,4 @@
-import { Access, PayloadRequest, Where } from 'payload'
+import { Access, FieldAccess, PayloadRequest, Where } from 'payload'
 
 export type Role = 'customer' | 'admin' | 'vendor'
 
@@ -100,6 +100,38 @@ export const canUpdateBooking: Access = async ({ req }: { req: PayloadRequest })
     return whereConstraint
   }
   return false
+}
+
+/**
+ * Ecommerce plugin access helpers
+ */
+export const adminOnly: Access = ({ req }) => isAdmin({ req })
+
+export const adminOnlyFieldAccess: FieldAccess = ({ req }) => isAdmin({ req })
+
+export const adminOrCustomerOwner: Access = ({ req }) => {
+  if (isAdmin({ req })) return true
+  if (req.user?.id) {
+    return {
+      customer: {
+        equals: req.user.id,
+      },
+    }
+  }
+  return false
+}
+
+export const adminOrPublishedStatus: Access = ({ req }) => {
+  if (isAdmin({ req })) return true
+  return {
+    _status: {
+      equals: 'published',
+    },
+  }
+}
+
+export const customerOnlyFieldAccess: FieldAccess = ({ req }) => {
+  return Boolean(req.user) && !isAdmin({ req })
 }
 
 export const isPlatformAdmin = ({ req }: { req: PayloadRequest }) =>

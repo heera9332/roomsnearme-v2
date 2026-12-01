@@ -6,6 +6,14 @@ import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { seoPlugin } from '@payloadcms/plugin-seo'
+import { ecommercePlugin, USD } from '@payloadcms/plugin-ecommerce'
+import {
+  adminOnly,
+  adminOnlyFieldAccess,
+  adminOrCustomerOwner,
+  adminOrPublishedStatus,
+  customerOnlyFieldAccess,
+} from '@/access'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -186,6 +194,49 @@ export default buildConfig({
           return `${siteUrl}/rooms/${doc.id}`
         }
         return siteUrl
+      },
+    }),
+
+    ecommercePlugin({
+      access: {
+        adminOnly,
+        adminOnlyFieldAccess,
+        adminOrCustomerOwner,
+        adminOrPublishedStatus,
+        customerOnlyFieldAccess,
+      },
+      customers: {
+        slug: 'users',
+      },
+      currencies: {
+        defaultCurrency: 'INR',
+        supportedCurrencies: [
+          {
+            code: 'INR',
+            decimals: 2,
+            label: 'Indian Rupee',
+            symbol: '₹',
+          },
+          USD,
+        ],
+      },
+      products: {
+        productsCollectionOverride: ({ defaultCollection }) => ({
+          ...defaultCollection,
+          admin: {
+            ...defaultCollection.admin,
+            useAsTitle: 'title',
+            defaultColumns: ['title', ...(defaultCollection.admin?.defaultColumns || [])],
+          },
+          fields: [
+            {
+              name: 'title',
+              type: 'text',
+              required: true,
+            },
+            ...defaultCollection.fields,
+          ],
+        }),
       },
     }),
   ],
