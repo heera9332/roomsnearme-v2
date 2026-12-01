@@ -2,17 +2,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Navigation, Pagination } from 'swiper/modules'
-import Image from 'next/image'
-import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { axios } from '@/lib/axios'
 
 import 'swiper/css'
 import 'swiper/css/pagination'
 import 'swiper/css/navigation'
-import { Button } from './ui/button'
 import { Skeleton } from './ui/skeleton'
 import { useAuthStore } from '@/store/auth-store'
+import { RoomCard, type RoomCardData } from '@/components/room-card'
+import { resolveRoomReviewStats, useRoomReviewStats } from '@/lib/review-stats'
 
 interface Room {
   id: string
@@ -32,8 +31,9 @@ export default function RelatedRooms({ room }: { room: Room }) {
     prev: null,
     next: null,
   })
-  const [rooms, setRooms] = useState<Room[]>([])
+  const [rooms, setRooms] = useState<RoomCardData[]>([])
   const [loading, setLoading] = useState(false)
+  const reviewStatsMap = useRoomReviewStats(rooms)
 
   // Bind refs after mount so Swiper sees real DOM elements
   useEffect(() => {
@@ -80,35 +80,15 @@ export default function RelatedRooms({ room }: { room: Room }) {
     }
     return rooms.map((rm) => (
       <SwiperSlide key={rm.id} className="py-4 !h-auto !flex">
-        <div className="bg-white shadow-md rounded-lg overflow-hidden flex flex-col w-full">
-          <Link href={`/rooms/${rm.id}`} className="flex flex-col flex-1">
-            <Image
-              src={rm?.featuredImage?.url || '/images/placeholder.avif'}
-              alt={rm?.title || 'Room'}
-              className="w-full h-48 object-cover shrink-0"
-              width={400}
-              height={300}
-            />
-            <div className="p-4 flex flex-col flex-1">
-              <h3 className="text-lg font-semibold" title={rm?.title}>
-                {rm?.title?.slice(0, 24)}
-              </h3>
-              <div className="text-gray-600 mt-2">
-                <p title={rm.area || ''}>
-                  <strong>Area: </strong>
-                  {rm?.area && rm?.area?.length >= 32 ? rm?.area?.slice(0, 32) + '...' : rm?.area}
-                </p>
-              </div>
-              <div className="mt-auto pt-2">
-                <p className="text-primary font-bold">₹{rm?.pricePerMonth}/month</p>
-                <Button className="mt-3 px-4 py-2 rounded-md">View info.</Button>
-              </div>
-            </div>
-          </Link>
-        </div>
+        <RoomCard
+          room={rm}
+          reviewStats={resolveRoomReviewStats(rm, reviewStatsMap)}
+          className="w-full"
+          imageSizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
+        />
       </SwiperSlide>
     ))
-  }, [loading, rooms])
+  }, [loading, rooms, reviewStatsMap])
 
   if (!hasCheckedAuth || !isAuthenticated) {
     return null

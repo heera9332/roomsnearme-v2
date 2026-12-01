@@ -1,5 +1,52 @@
 import { isAdmin, isLoggedIn } from '@/access'
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, PayloadRequest } from 'payload'
+
+function extractRoomId(roomValue: unknown): string | null {
+  if (typeof roomValue === 'string' && roomValue) return roomValue
+  if (typeof roomValue === 'object' && roomValue !== null && 'id' in roomValue) {
+    const id = (roomValue as { id?: unknown }).id
+    return typeof id === 'string' && id ? id : null
+  }
+  return null
+}
+
+async function syncRoomReviewStats(req: PayloadRequest, roomValue: unknown) {
+  const roomId = extractRoomId(roomValue)
+  if (!roomId) return
+
+  try {
+    const reviewsRes = await req.payload.find({
+      collection: 'reviews',
+      where: {
+        room: { equals: roomId },
+      },
+      depth: 0,
+      limit: 1000,
+    })
+
+    const docs = reviewsRes.docs || []
+    const reviewCount = docs.length
+    const averageRating =
+      reviewCount > 0
+        ? Number(
+            (docs.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / reviewCount).toFixed(1),
+          )
+        : 0
+
+    await req.payload.update({
+      collection: 'rooms',
+      id: roomId,
+      data: {
+        averageRating,
+        reviewCount,
+      },
+      context: { skipHooks: true },
+      overrideAccess: true,
+    })
+  } catch (err) {
+    req.payload.logger.error({ err, roomId }, 'Failed to sync room review stats')
+  }
+}
 
 export const Reviews: CollectionConfig = {
   slug: 'reviews',
@@ -25,6 +72,25 @@ export const Reviews: CollectionConfig = {
           data.user = req?.user?.id
         }
         return data
+      },
+    ],
+    afterChange: [
+      async ({ doc, previousDoc, req, context }) => {
+        if (context?.skipHooks) return doc
+        const currentRoomId = extractRoomId(doc?.room)
+        const previousRoomId = extractRoomId(previousDoc?.room)
+        await syncRoomReviewStats(req, currentRoomId)
+        if (previousRoomId && previousRoomId !== currentRoomId) {
+          await syncRoomReviewStats(req, previousRoomId)
+        }
+        return doc
+      },
+    ],
+    afterDelete: [
+      async ({ doc, req, context }) => {
+        if (context?.skipHooks) return doc
+        await syncRoomReviewStats(req, doc?.room)
+        return doc
       },
     ],
   },

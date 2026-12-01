@@ -243,6 +243,14 @@ export interface Room {
   photos?: (string | Media)[] | null;
   status?: ('active' | 'inactive' | 'booked') | null;
   reviews?: (string | null) | Review;
+  /**
+   * Auto-calculated average review rating
+   */
+  averageRating?: number | null;
+  /**
+   * Total number of reviews
+   */
+  reviewCount?: number | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -957,6 +965,8 @@ export interface RoomsSelect<T extends boolean = true> {
   photos?: T;
   status?: T;
   reviews?: T;
+  averageRating?: T;
+  reviewCount?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

@@ -50,30 +50,34 @@ const formatDate = (iso: string) => {
 }
 
 const StarsDisplay = ({ rating }: { rating: number }) => {
-  const filled = Math.floor(rating)
-  const half = rating - filled >= 0.5
+  const safeRating = Math.max(0, Math.min(5, Number(rating) || 0))
+  const filled = Math.floor(safeRating)
+  const half = safeRating - filled >= 0.5
   const total = 5
 
   return (
-    <div className="flex items-center space-x-1">
+    <div
+      className="flex items-center gap-1"
+      aria-label={`${safeRating.toFixed(1)} out of 5 stars`}
+    >
       {Array.from({ length: total }).map((_, i) => {
         if (i < filled) {
-          return <Star key={i} className="w-4 h-4 bg-yellow-500" />
+          return <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-500" />
         }
         if (i === filled && half) {
           return (
             <div key={i} className="relative w-4 h-4">
+              <Star className="w-4 h-4 fill-transparent text-gray-300" />
               <Star
                 style={{ clipPath: 'inset(0 50% 0 0)' }}
-                className="w-4 h-4 bg-yellow-500 absolute top-0 left-0"
+                className="w-4 h-4 fill-yellow-400 text-yellow-500 absolute top-0 left-0"
               />
-              <Star className="w-4 h-4 text-yellow-500/30" />
             </div>
           )
         }
-        return <Star key={i} className="w-4 h-4 text-yellow-500/30" />
+        return <Star key={i} className="w-4 h-4 fill-transparent text-gray-300" />
       })}
-      <span className="ml-1 text-sm text-gray-600">{rating.toFixed(1)}</span>
+      <span className="ml-1 text-sm font-medium text-gray-600">{safeRating.toFixed(1)}</span>
     </div>
   )
 }

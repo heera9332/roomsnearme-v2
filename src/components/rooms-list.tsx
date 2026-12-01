@@ -1,17 +1,17 @@
 'use client'
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import Image from 'next/image'
 import { Button } from '@/components/ui/button'
-import Link from 'next/link'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAppStore } from '@/store/app-store'
 import { useAuthStore } from '@/store/auth-store'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { Room } from '@/payload-types'
-import { MapPin, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { RoomsAuthGuard } from '@/components/rooms-auth-guard'
 import { RoomFiltersSidebar, type RoomFilterValues } from '@/components/room-filters-sidebar'
+import { RoomCard } from '@/components/room-card'
+import { resolveRoomReviewStats, useRoomReviewStats } from '@/lib/review-stats'
 
 interface RoomsListProps {
   showSearch?: boolean
@@ -29,6 +29,7 @@ export default function RoomsList({ showSearch = false, showPagination = false }
   const loadRooms = useAppStore((s) => s.loadRooms)
   const loading = useAppStore((s) => s.loadingRooms)
   const totalRoomsFromStore = useAppStore((s) => s.totalRooms)
+  const reviewStatsMap = useRoomReviewStats(rooms)
 
   // show skeleton before first fetch completes
   const [hasFetched, setHasFetched] = useState(false)
@@ -187,55 +188,16 @@ export default function RoomsList({ showSearch = false, showPagination = false }
           rooms &&
           rooms.length > 0 &&
           rooms.map((room: Room) => (
-            <div
+            <RoomCard
               key={room.id}
-              className="bg-white shadow-sm hover:shadow-md transition rounded-xl overflow-hidden border flex flex-col"
-            >
-              <Link href={`/rooms/${room.id}`} className="flex flex-col flex-1">
-                <div className="relative aspect-[4/3] bg-gray-100 shrink-0">
-                  <Image
-                    src={
-                      (typeof room.featuredImage === 'object' ? room.featuredImage?.url : '') ||
-                      '/images/placeholder.avif'
-                    }
-                    alt={room?.title || 'Room'}
-                    fill
-                    sizes={
-                      showSearch
-                        ? '(min-width:1280px) 25vw, (min-width:640px) 50vw, 100vw'
-                        : '(min-width:1024px) 25vw, (min-width:768px) 33vw, (min-width:640px) 50vw, 100vw'
-                    }
-                    className="object-cover"
-                    priority={false}
-                  />
-                  {room.type && (
-                    <span className="absolute top-2 left-2 bg-primary/90 text-primary-foreground text-[11px] font-semibold px-2 py-0.5 rounded uppercase">
-                      {room.type}
-                    </span>
-                  )}
-                </div>
-                <div className="p-4 flex flex-col flex-1">
-                  <h3 className="text-base font-bold text-gray-900 line-clamp-1 mb-0" title={room?.title}>
-                    {room?.title}
-                  </h3>
-                  <div className="text-gray-500 text-xs mt-1.5 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                    <span className="truncate">
-                      {room.area ? `${room.area}, ${room.city}` : room.city}
-                    </span>
-                  </div>
-                  <div className="mt-auto pt-3">
-                    <p className="text-primary font-bold text-base">
-                      ₹{room?.pricePerMonth}{' '}
-                      <span className="text-xs font-normal text-gray-500">/ month</span>
-                    </p>
-                    <Button className="w-full cursor-pointer mt-3 py-2 rounded-lg text-xs font-medium">
-                      View Details
-                    </Button>
-                  </div>
-                </div>
-              </Link>
-            </div>
+              room={room}
+              reviewStats={resolveRoomReviewStats(room, reviewStatsMap)}
+              imageSizes={
+                showSearch
+                  ? '(min-width:1280px) 25vw, (min-width:640px) 50vw, 100vw'
+                  : '(min-width:1024px) 25vw, (min-width:768px) 33vw, (min-width:640px) 50vw, 100vw'
+              }
+            />
           ))}
 
         {showEmpty && (

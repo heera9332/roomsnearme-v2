@@ -208,6 +208,29 @@ export const Rooms: CollectionConfig = {
       relationTo: 'reviews',
       type: 'relationship',
     },
+    {
+      name: 'averageRating',
+      type: 'number',
+      defaultValue: 0,
+      min: 0,
+      max: 5,
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Auto-calculated average review rating',
+      },
+    },
+    {
+      name: 'reviewCount',
+      type: 'number',
+      defaultValue: 0,
+      min: 0,
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Total number of reviews',
+      },
+    },
   ],
   versions: {
     drafts: true,
