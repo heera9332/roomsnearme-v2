@@ -1,7 +1,5 @@
 import type { CollectionConfig } from 'payload'
 import { isAdmin, isVendor, canReadOwnBooking } from '@/access'
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
 
 export const Bookings: CollectionConfig = {
   slug: 'bookings',
@@ -136,6 +134,15 @@ export const Bookings: CollectionConfig = {
       type: 'number',
     },
     {
+      name: 'order',
+      type: 'relationship',
+      relationTo: 'orders',
+      label: 'Ecommerce Order',
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
       name: 'vendor',
       type: 'relationship',
       relationTo: 'users',
@@ -169,20 +176,18 @@ export const Bookings: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
-      async ({ data, operation, req }) => {
-        // Only act on create
-        if (operation !== 'create') return data
+      async ({ data, operation, req, context }) => {
+        if (context?.skipHooks || operation !== 'create') return data
 
-        const payload = await getPayload({ config: configPromise })
         try {
-          let userId = data.user
+          let userId = data.user || req.user?.id
           const billing = data.billing || {}
 
           const bookingEmail = billing?.email || data?.email
           const username = billing?.phone || data?.phone || data?.username
 
           if (!userId && bookingEmail && username) {
-            const users = await payload.find({
+            const users = await req.payload.find({
               collection: 'users',
               where: {
                 email: { equals: bookingEmail },
@@ -193,7 +198,7 @@ export const Bookings: CollectionConfig = {
             if (users.docs?.length) {
               userId = users.docs[0].id
             } else {
-              const newUser = await payload.create({
+              const newUser = await req.payload.create({
                 collection: 'users',
                 data: {
                   email: bookingEmail,
@@ -215,7 +220,6 @@ export const Bookings: CollectionConfig = {
             data.user = userId
           }
         } catch (err) {
-          // Payload v3: throw error to abort save with custom message
           throw new Error(
             'Error processing user creation for booking: ' +
               (err instanceof Error ? err.message : String(err)),

@@ -1,17 +1,16 @@
 'use client'
 
-import axios from 'axios'
+import { axios } from '@/lib/axios'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, Suspense } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Copy } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Booking } from '@/payload-types'
-import { Suspense } from 'react'
 import Loader from '@/components/loader'
 
-const UPI_ID = process.env.UPI_ID!
+const UPI_ID = process.env.NEXT_PUBLIC_UPI_ID || 'roomsnearme@upi'
 
 function PaymentPage() {
   const searchParams = useSearchParams()

@@ -78,7 +78,6 @@ export interface Config {
     categories: Category;
     tags: Tag;
     comments: Comment;
-    rooms: Room;
     bookings: Booking;
     reviews: Review;
     forms: Form;
@@ -87,7 +86,7 @@ export interface Config {
     variants: Variant;
     variantTypes: VariantType;
     variantOptions: VariantOption;
-    products: Product;
+    rooms: Room;
     carts: Cart;
     orders: Order;
     transactions: Transaction;
@@ -99,7 +98,7 @@ export interface Config {
     variantTypes: {
       options: 'variantOptions';
     };
-    products: {
+    rooms: {
       variants: 'variants';
     };
   };
@@ -110,7 +109,6 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
     comments: CommentsSelect<false> | CommentsSelect<true>;
-    rooms: RoomsSelect<false> | RoomsSelect<true>;
     bookings: BookingsSelect<false> | BookingsSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
@@ -119,7 +117,7 @@ export interface Config {
     variants: VariantsSelect<false> | VariantsSelect<true>;
     variantTypes: VariantTypesSelect<false> | VariantTypesSelect<true>;
     variantOptions: VariantOptionsSelect<false> | VariantOptionsSelect<true>;
-    products: ProductsSelect<false> | ProductsSelect<true>;
+    rooms: RoomsSelect<false> | RoomsSelect<true>;
     carts: CartsSelect<false> | CartsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     transactions: TransactionsSelect<false> | TransactionsSelect<true>;
@@ -149,7 +147,7 @@ export interface Config {
       carts: Cart;
       customers?: User;
       orders: Order;
-      products: Product;
+      products?: Room;
       transactions: Transaction;
       variantOptions: VariantOption;
       variants: Variant;
@@ -302,6 +300,18 @@ export interface Room {
    * Total number of reviews
    */
   reviewCount?: number | null;
+  inventory?: number | null;
+  enableVariants?: boolean | null;
+  variantTypes?: (string | VariantType)[] | null;
+  variants?: {
+    docs?: (string | Variant)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  priceInINREnabled?: boolean | null;
+  priceInINR?: number | null;
+  priceInUSDEnabled?: boolean | null;
+  priceInUSD?: number | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -354,6 +364,62 @@ export interface Review {
     | null;
   updatedAt: string;
   createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "variantTypes".
+ */
+export interface VariantType {
+  id: string;
+  label: string;
+  name: string;
+  options?: {
+    docs?: (string | VariantOption)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "variantOptions".
+ */
+export interface VariantOption {
+  id: string;
+  _variantOptions_options_order?: string | null;
+  variantType: string | VariantType;
+  label: string;
+  /**
+   * should be defaulted or dynamic based on label
+   */
+  value: string;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "variants".
+ */
+export interface Variant {
+  id: string;
+  /**
+   * Used for administrative purposes, not shown to customers. This is populated by default.
+   */
+  title?: string | null;
+  product: string | Room;
+  options: (string | VariantOption)[];
+  inventory?: number | null;
+  priceInINREnabled?: boolean | null;
+  priceInINR?: number | null;
+  priceInUSDEnabled?: boolean | null;
+  priceInUSD?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -503,6 +569,7 @@ export interface Booking {
   paymentMethod?: string | null;
   paymentMethodTitle?: string | null;
   transactionId?: number | null;
+  order?: (string | null) | Order;
   vendor: string | User;
   paymentStatus?: ('unpaid' | 'paid' | 'refunded') | null;
   notes?:
@@ -511,6 +578,114 @@ export interface Booking {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: string;
+  items?:
+    | {
+        product?: (string | null) | Room;
+        variant?: (string | null) | Variant;
+        quantity: number;
+        checkInDate?: string | null;
+        checkOutDate?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  shippingAddress?: {
+    title?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    company?: string | null;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+    phone?: string | null;
+  };
+  customer?: (string | null) | User;
+  customerEmail?: string | null;
+  transactions?: (string | Transaction)[] | null;
+  status?: OrderStatus;
+  amount?: number | null;
+  currency?: ('INR' | 'USD') | null;
+  bookingCode?: string | null;
+  booking?: (string | null) | Booking;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "transactions".
+ */
+export interface Transaction {
+  id: string;
+  items?:
+    | {
+        product?: (string | null) | Room;
+        variant?: (string | null) | Variant;
+        quantity: number;
+        checkInDate?: string | null;
+        checkOutDate?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  paymentMethod?: 'upi' | null;
+  upi?: {
+    bookingCode?: string | null;
+    referenceId?: string | null;
+  };
+  billingAddress?: {
+    title?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    company?: string | null;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+    phone?: string | null;
+  };
+  status: 'pending' | 'succeeded' | 'failed' | 'cancelled' | 'expired' | 'refunded';
+  customer?: (string | null) | User;
+  customerEmail?: string | null;
+  order?: (string | null) | Order;
+  cart?: (string | null) | Cart;
+  amount?: number | null;
+  currency?: ('INR' | 'USD') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "carts".
+ */
+export interface Cart {
+  id: string;
+  items?:
+    | {
+        product?: (string | null) | Room;
+        variant?: (string | null) | Variant;
+        quantity: number;
+        checkInDate?: string | null;
+        checkOutDate?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  customer?: (string | null) | User;
+  purchasedAt?: string | null;
+  status?: ('active' | 'purchased' | 'abandoned') | null;
+  subtotal?: number | null;
+  currency?: ('INR' | 'USD') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -813,181 +988,6 @@ export interface Address {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "variants".
- */
-export interface Variant {
-  id: string;
-  /**
-   * Used for administrative purposes, not shown to customers. This is populated by default.
-   */
-  title?: string | null;
-  product: string | Product;
-  options: (string | VariantOption)[];
-  inventory?: number | null;
-  priceInINREnabled?: boolean | null;
-  priceInINR?: number | null;
-  priceInUSDEnabled?: boolean | null;
-  priceInUSD?: number | null;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "products".
- */
-export interface Product {
-  id: string;
-  title: string;
-  inventory?: number | null;
-  enableVariants?: boolean | null;
-  variantTypes?: (string | VariantType)[] | null;
-  variants?: {
-    docs?: (string | Variant)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  priceInINREnabled?: boolean | null;
-  priceInINR?: number | null;
-  priceInUSDEnabled?: boolean | null;
-  priceInUSD?: number | null;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "variantTypes".
- */
-export interface VariantType {
-  id: string;
-  label: string;
-  name: string;
-  options?: {
-    docs?: (string | VariantOption)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "variantOptions".
- */
-export interface VariantOption {
-  id: string;
-  _variantOptions_options_order?: string | null;
-  variantType: string | VariantType;
-  label: string;
-  /**
-   * should be defaulted or dynamic based on label
-   */
-  value: string;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "carts".
- */
-export interface Cart {
-  id: string;
-  items?:
-    | {
-        product?: (string | null) | Product;
-        variant?: (string | null) | Variant;
-        quantity: number;
-        id?: string | null;
-      }[]
-    | null;
-  customer?: (string | null) | User;
-  purchasedAt?: string | null;
-  status?: ('active' | 'purchased' | 'abandoned') | null;
-  subtotal?: number | null;
-  currency?: ('INR' | 'USD') | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "orders".
- */
-export interface Order {
-  id: string;
-  items?:
-    | {
-        product?: (string | null) | Product;
-        variant?: (string | null) | Variant;
-        quantity: number;
-        id?: string | null;
-      }[]
-    | null;
-  shippingAddress?: {
-    title?: string | null;
-    firstName?: string | null;
-    lastName?: string | null;
-    company?: string | null;
-    addressLine1?: string | null;
-    addressLine2?: string | null;
-    city?: string | null;
-    state?: string | null;
-    postalCode?: string | null;
-    country?: string | null;
-    phone?: string | null;
-  };
-  customer?: (string | null) | User;
-  customerEmail?: string | null;
-  transactions?: (string | Transaction)[] | null;
-  status?: OrderStatus;
-  amount?: number | null;
-  currency?: ('INR' | 'USD') | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "transactions".
- */
-export interface Transaction {
-  id: string;
-  items?:
-    | {
-        product?: (string | null) | Product;
-        variant?: (string | null) | Variant;
-        quantity: number;
-        id?: string | null;
-      }[]
-    | null;
-  billingAddress?: {
-    title?: string | null;
-    firstName?: string | null;
-    lastName?: string | null;
-    company?: string | null;
-    addressLine1?: string | null;
-    addressLine2?: string | null;
-    city?: string | null;
-    state?: string | null;
-    postalCode?: string | null;
-    country?: string | null;
-    phone?: string | null;
-  };
-  status: 'pending' | 'succeeded' | 'failed' | 'cancelled' | 'expired' | 'refunded';
-  customer?: (string | null) | User;
-  customerEmail?: string | null;
-  order?: (string | null) | Order;
-  cart?: (string | null) | Cart;
-  amount?: number | null;
-  currency?: ('INR' | 'USD') | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
@@ -1016,10 +1016,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'comments';
         value: string | Comment;
-      } | null)
-    | ({
-        relationTo: 'rooms';
-        value: string | Room;
       } | null)
     | ({
         relationTo: 'bookings';
@@ -1054,8 +1050,8 @@ export interface PayloadLockedDocument {
         value: string | VariantOption;
       } | null)
     | ({
-        relationTo: 'products';
-        value: string | Product;
+        relationTo: 'rooms';
+        value: string | Room;
       } | null)
     | ({
         relationTo: 'carts';
@@ -1265,40 +1261,6 @@ export interface CommentsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "rooms_select".
- */
-export interface RoomsSelect<T extends boolean = true> {
-  title?: T;
-  content?: T;
-  vendor?: T;
-  type?: T;
-  pricePerMonth?: T;
-  availableFrom?: T;
-  city?: T;
-  state?: T;
-  area?: T;
-  furnishing?: T;
-  maxAllowedMembers?: T;
-  googleMapLink?: T;
-  googleMapEmbed?: T;
-  amenities?:
-    | T
-    | {
-        amenity?: T;
-        id?: T;
-      };
-  featuredImage?: T;
-  photos?: T;
-  status?: T;
-  reviews?: T;
-  averageRating?: T;
-  reviewCount?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "bookings_select".
  */
 export interface BookingsSelect<T extends boolean = true> {
@@ -1349,6 +1311,7 @@ export interface BookingsSelect<T extends boolean = true> {
   paymentMethod?: T;
   paymentMethodTitle?: T;
   transactionId?: T;
+  order?: T;
   vendor?: T;
   paymentStatus?: T;
   notes?:
@@ -1651,10 +1614,34 @@ export interface VariantOptionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "products_select".
+ * via the `definition` "rooms_select".
  */
-export interface ProductsSelect<T extends boolean = true> {
+export interface RoomsSelect<T extends boolean = true> {
   title?: T;
+  content?: T;
+  vendor?: T;
+  type?: T;
+  pricePerMonth?: T;
+  availableFrom?: T;
+  city?: T;
+  state?: T;
+  area?: T;
+  furnishing?: T;
+  maxAllowedMembers?: T;
+  googleMapLink?: T;
+  googleMapEmbed?: T;
+  amenities?:
+    | T
+    | {
+        amenity?: T;
+        id?: T;
+      };
+  featuredImage?: T;
+  photos?: T;
+  status?: T;
+  reviews?: T;
+  averageRating?: T;
+  reviewCount?: T;
   inventory?: T;
   enableVariants?: T;
   variantTypes?: T;
@@ -1665,7 +1652,6 @@ export interface ProductsSelect<T extends boolean = true> {
   priceInUSD?: T;
   updatedAt?: T;
   createdAt?: T;
-  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -1679,6 +1665,8 @@ export interface CartsSelect<T extends boolean = true> {
         product?: T;
         variant?: T;
         quantity?: T;
+        checkInDate?: T;
+        checkOutDate?: T;
         id?: T;
       };
   customer?: T;
@@ -1700,6 +1688,8 @@ export interface OrdersSelect<T extends boolean = true> {
         product?: T;
         variant?: T;
         quantity?: T;
+        checkInDate?: T;
+        checkOutDate?: T;
         id?: T;
       };
   shippingAddress?:
@@ -1723,6 +1713,8 @@ export interface OrdersSelect<T extends boolean = true> {
   status?: T;
   amount?: T;
   currency?: T;
+  bookingCode?: T;
+  booking?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1737,7 +1729,16 @@ export interface TransactionsSelect<T extends boolean = true> {
         product?: T;
         variant?: T;
         quantity?: T;
+        checkInDate?: T;
+        checkOutDate?: T;
         id?: T;
+      };
+  paymentMethod?: T;
+  upi?:
+    | T
+    | {
+        bookingCode?: T;
+        referenceId?: T;
       };
   billingAddress?:
     | T

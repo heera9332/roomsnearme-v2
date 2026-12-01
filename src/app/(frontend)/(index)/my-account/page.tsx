@@ -472,7 +472,12 @@ function MyAccountContent() {
                         return (
                           <tr key={b.id} className="hover:bg-gray-50/50">
                             <td className="py-3 px-3 font-mono font-medium text-gray-900">
-                              {b.bookingCode || b.id}
+                              <div>{b.bookingCode || b.id}</div>
+                              {b.order && (
+                                <div className="text-[11px] text-gray-400 font-sans">
+                                  Order: {typeof b.order === 'object' ? b.order.id : b.order}
+                                </div>
+                              )}
                             </td>
                             <td className="py-3 px-3">
                               {roomId ? (

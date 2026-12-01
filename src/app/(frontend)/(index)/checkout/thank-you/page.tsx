@@ -13,6 +13,7 @@ import { Suspense } from 'react'
 function ThankYouPage() {
   const searchParams = useSearchParams()
   const bookingCode = searchParams.get('booking-code')
+  const orderId = searchParams.get('order-id')
 
   const [booking, setBooking] = useState<Booking | null>(null)
   const [loading, setLoading] = useState(true)
@@ -20,21 +21,24 @@ function ThankYouPage() {
 
   useEffect(() => {
     const fetchBooking = async () => {
-      if (!bookingCode) {
+      if (!bookingCode && !orderId) {
         setError('Booking code not found in URL.')
         setLoading(false)
         return
       }
 
       try {
-        const res = await axios.get(`/api/bookings?where[bookingCode][equals]=${bookingCode}`)
+        const query = bookingCode
+          ? `where[bookingCode][equals]=${encodeURIComponent(bookingCode)}`
+          : `where[order][equals]=${encodeURIComponent(orderId || '')}`
+        const res = await axios.get(`/api/bookings?${query}&depth=2`)
         const data = res.data
         if (data && data.docs && data.docs.length > 0) {
           setBooking(data.docs[0])
         } else {
           setError('No booking found for this code.')
         }
-      } catch (err) {
+      } catch {
         setError('An error occurred while fetching the booking.')
       } finally {
         setLoading(false)
@@ -42,7 +46,7 @@ function ThankYouPage() {
     }
 
     fetchBooking()
-  }, [bookingCode])
+  }, [bookingCode, orderId])
 
   if (loading) {
     return (
@@ -96,6 +100,12 @@ function ThankYouPage() {
           <div className="mb-8">
             <h2 className="text-xl font-bold mb-2">Booking Details</h2>
             <div className="grid grid-cols-1 gap-2">
+              {booking.order && (
+                <div>
+                  <b>Order ID:</b>{' '}
+                  {typeof booking.order === 'object' ? booking.order.id : booking.order}
+                </div>
+              )}
               <div>
                 <b>Status:</b> {booking.status}
               </div>
@@ -194,7 +204,7 @@ function ThankYouPage() {
               Back to Home
             </Link>
             <Link
-              href={`/checkout/payment?booking-code=${bookingCode}`}
+              href={`/checkout/payment?booking-code=${encodeURIComponent(booking.bookingCode || bookingCode || '')}`}
               className="flex gap-2 items-center px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
             >
               <Coins size={16} />

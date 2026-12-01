@@ -15,7 +15,7 @@ import {
   customerOnlyFieldAccess,
 } from '@/access'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import { buildConfig } from 'payload'
+import { buildConfig, type Field } from 'payload'
 import { fileURLToPath } from 'url'
 
 import { Users } from '@/collections/Users'
@@ -27,11 +27,42 @@ import { Categories } from '@/collections/Categories'
 import { Bookings } from '@/collections/Bookings'
 import { Rooms } from '@/collections/Rooms'
 import { Reviews } from './collections/Reviews'
+import { bookingPaymentAdapter } from '@/payments/booking-payment-adapter'
+import { calculateRoomLineTotal } from '@/lib/booking-pricing'
 
 import { s3Storage } from '@payloadcms/storage-s3'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+/**
+ * Adds checkInDate and checkOutDate fields to any `items` array field inside
+ * ecommerce plugin collections (carts, orders, transactions).
+ */
+function extendItemsWithBookingDates(fields: Field[]): Field[] {
+  return fields.map((field) => {
+    if (field.type === 'array' && field.name === 'items') {
+      return {
+        ...field,
+        fields: [
+          ...field.fields,
+          { name: 'checkInDate', type: 'date' },
+          { name: 'checkOutDate', type: 'date' },
+        ],
+      }
+    }
+    if (field.type === 'tabs') {
+      return {
+        ...field,
+        tabs: field.tabs.map((tab) => ({
+          ...tab,
+          fields: extendItemsWithBookingDates(tab.fields),
+        })),
+      }
+    }
+    return field
+  })
+}
 
 const emailTransport = nodemailerAdapter({
   defaultFromAddress: process.env.SMTP_FROM!,
@@ -55,7 +86,7 @@ export default buildConfig({
     },
   },
 
-  collections: [Users, Media, Posts, Categories, Tags, Comments, Rooms, Bookings, Reviews],
+  collections: [Users, Media, Posts, Categories, Tags, Comments, Bookings, Reviews],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
@@ -208,12 +239,15 @@ export default buildConfig({
       customers: {
         slug: 'users',
       },
+      slugMap: {
+        products: 'rooms',
+      },
       currencies: {
         defaultCurrency: 'INR',
         supportedCurrencies: [
           {
             code: 'INR',
-            decimals: 2,
+            decimals: 0,
             label: 'Indian Rupee',
             symbol: '₹',
           },
@@ -221,22 +255,122 @@ export default buildConfig({
         ],
       },
       products: {
+        validation: ({ product }) => {
+          const room = product as unknown as { pricePerMonth?: number; status?: string }
+          if (!room?.pricePerMonth || room.pricePerMonth <= 0) {
+            throw new Error('Room does not have a valid monthly price.')
+          }
+          if (room.status === 'inactive') {
+            throw new Error('This room is currently inactive and cannot be booked.')
+          }
+        },
         productsCollectionOverride: ({ defaultCollection }) => ({
-          ...defaultCollection,
+          ...Rooms,
           admin: {
-            ...defaultCollection.admin,
-            useAsTitle: 'title',
-            defaultColumns: ['title', ...(defaultCollection.admin?.defaultColumns || [])],
+            ...Rooms.admin,
+            group: 'Ecommerce',
           },
           fields: [
+            ...Rooms.fields,
+            ...defaultCollection.fields.map((f): Field =>
+              f.type === 'number' && f.name === 'inventory'
+                ? {
+                    ...f,
+                    defaultValue: 999,
+                    admin: {
+                      ...f.admin,
+                      hidden: true,
+                    },
+                  }
+                : f,
+            ),
+          ],
+          hooks: {
+            ...Rooms.hooks,
+            beforeChange: [
+              ...(Rooms.hooks?.beforeChange || []),
+              ({ data }) => {
+                if (typeof data?.pricePerMonth === 'number') {
+                  data.priceInINREnabled = true
+                  data.priceInINR = Math.round(data.pricePerMonth / 30) || data.pricePerMonth
+                }
+                return data
+              },
+            ],
+          },
+        }),
+      },
+      carts: {
+        cartsCollectionOverride: ({ defaultCollection }) => ({
+          ...defaultCollection,
+          fields: extendItemsWithBookingDates(defaultCollection.fields),
+          hooks: {
+            ...defaultCollection.hooks,
+            beforeChange: [
+              async ({ data, req }) => {
+                if (req.user?.id && !data.customer) {
+                  data.customer = req.user.id
+                }
+                if (Array.isArray(data.items) && data.items.length > 0) {
+                  let subtotal = 0
+                  for (const item of data.items) {
+                    const roomId =
+                      typeof item.product === 'object' ? item.product?.id : item.product
+                    if (!roomId) continue
+                    const roomDoc = await req.payload.findByID({
+                      collection: 'rooms',
+                      id: String(roomId),
+                      depth: 0,
+                      overrideAccess: true,
+                    })
+                    subtotal += calculateRoomLineTotal({
+                      monthlyPrice: roomDoc?.pricePerMonth || 0,
+                      quantity: item.quantity || 1,
+                      checkInDate: item.checkInDate,
+                      checkOutDate: item.checkOutDate,
+                    })
+                  }
+                  data.subtotal = subtotal
+                } else {
+                  data.subtotal = 0
+                }
+                return data
+              },
+            ],
+          },
+        }),
+      },
+      orders: {
+        ordersCollectionOverride: ({ defaultCollection }) => ({
+          ...defaultCollection,
+          fields: [
+            ...extendItemsWithBookingDates(defaultCollection.fields),
             {
-              name: 'title',
+              name: 'bookingCode',
               type: 'text',
-              required: true,
+              admin: {
+                position: 'sidebar',
+              },
             },
-            ...defaultCollection.fields,
+            {
+              name: 'booking',
+              type: 'relationship',
+              relationTo: 'bookings',
+              admin: {
+                position: 'sidebar',
+              },
+            },
           ],
         }),
+      },
+      transactions: {
+        transactionsCollectionOverride: ({ defaultCollection }) => ({
+          ...defaultCollection,
+          fields: extendItemsWithBookingDates(defaultCollection.fields),
+        }),
+      },
+      payments: {
+        paymentMethods: [bookingPaymentAdapter()],
       },
     }),
   ],

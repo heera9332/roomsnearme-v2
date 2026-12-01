@@ -11,11 +11,19 @@ import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
-// @ts-ignore
-import format from 'date-fns/format'
+import { format } from 'date-fns'
 import Image from 'next/image'
 import { axios } from '@/lib/axios'
 import { useRouter } from 'next/navigation'
+import { calculateRoomLineTotal } from '@/lib/booking-pricing'
+
+function normalizeCountryCode(raw?: string): string {
+  const val = (raw || '').trim()
+  if (!val) return 'IN'
+  if (val.toLowerCase() === 'india') return 'IN'
+  if (val.length === 2) return val.toUpperCase()
+  return 'IN'
+}
 
 const emptyBilling = {
   first_name: '',
@@ -26,7 +34,7 @@ const emptyBilling = {
   city: '',
   state: '',
   postcode: '',
-  country: '',
+  country: 'IN',
   email: '',
   phone: '',
 }
@@ -39,11 +47,11 @@ const emptyShipping = {
   city: '',
   state: '',
   postcode: '',
-  country: '',
+  country: 'IN',
 }
 
 export default function CheckoutPage() {
-  const { isAuthenticated, isLoading: authLoading, hasCheckedAuth, fetchMe } = useAuthStore()
+  const { user, isAuthenticated, isLoading: authLoading, hasCheckedAuth, fetchMe } = useAuthStore()
   const items = useCartStore((s) => s.items)
   const clearCart = useCartStore((s) => s.clearCart)
   const router = useRouter()
@@ -54,7 +62,7 @@ export default function CheckoutPage() {
 
   // Main email, name, role for the user
   const [loading, setLoading] = useState(false)
-  const [vendorId, setVendorId] = useState<string | number>('')
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [username, setUsername] = useState('')
@@ -64,21 +72,39 @@ export default function CheckoutPage() {
   const [shipping, setShipping] = useState({ ...emptyShipping })
   const [shippingSame, setShippingSame] = useState(true)
 
-  function getDaysDiff(checkIn: string, checkOut: string) {
-    if (!checkIn || !checkOut) return 1
-    const d1 = new Date(checkIn)
-    const d2 = new Date(checkOut)
-    const diff = Math.ceil((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24))
-    return diff > 0 ? diff : 1
-  }
-
-  function perDayPrice(item: any) {
-    return Math.round(item.price / 30) // assuming monthly price
-  }
+  // Pre-fill user details from authenticated profile
+  useEffect(() => {
+    if (!user) return
+    setEmail((prev) => prev || user.email || '')
+    setName((prev) => prev || user.name || '')
+    setUsername((prev) => prev || user.username || user.phone || '')
+    setBilling((prev) => ({
+      ...prev,
+      first_name: prev.first_name || user.billing?.billingFirstName || user.name?.split(' ')[0] || '',
+      last_name:
+        prev.last_name ||
+        user.billing?.billingLastName ||
+        user.name?.split(' ').slice(1).join(' ') ||
+        '',
+      company: prev.company || user.billing?.billingCompany || '',
+      address_1: prev.address_1 || user.billing?.billingAddress1 || '',
+      address_2: prev.address_2 || user.billing?.billingAddress2 || '',
+      city: prev.city || user.billing?.billingCity || '',
+      state: prev.state || user.billing?.billingState || '',
+      postcode: prev.postcode || user.billing?.billingPostcode || '',
+      country: prev.country || user.billing?.billingCountry || 'IN',
+      email: prev.email || user.billing?.billingEmail || user.email || '',
+      phone: prev.phone || user.billing?.billingPhone || user.phone || '',
+    }))
+  }, [user])
 
   function calculateItemTotal(item: any) {
-    const days = getDaysDiff(item.checkInDate, item.checkOutDate)
-    return perDayPrice(item) * days * item.quantity
+    return calculateRoomLineTotal({
+      monthlyPrice: item.price,
+      quantity: item.quantity,
+      checkInDate: item.checkInDate,
+      checkOutDate: item.checkOutDate,
+    })
   }
 
   const total = items.reduce((sum, item) => sum + calculateItemTotal(item), 0)
@@ -97,57 +123,98 @@ export default function CheckoutPage() {
 
   async function handleOrder(e: React.FormEvent) {
     e.preventDefault()
+    if (items.length === 0) {
+      setErrorMsg('Your cart is empty.')
+      return
+    }
 
+    setErrorMsg(null)
     const shippingData = shippingSame ? { ...billing } : shipping
 
-    const bookingPayload = {
-      bookingCode: `BK-${Date.now()}`,
-      user: '', // Set this from your auth/user context
-      vendor: vendorId, // Set this from your room/vendor logic
-      items: items.map((item) => ({
-        room: item.id,
-        quantity: item.quantity,
-        checkInDate: item.checkInDate,
-        checkOutDate: item.checkOutDate,
-        price: item.price,
-        meta: {}, // Optional, e.g. { notes: item.notes }
-      })),
-      billing,
-      shipping: shippingData,
-      status: 'pending',
-      taxAmount: taxAmount,
-      totalAmount: total,
-      paymentStatus: 'unpaid',
+    const billingAddress = {
+      firstName: billing.first_name,
+      lastName: billing.last_name,
+      company: billing.company,
+      addressLine1: billing.address_1,
+      addressLine2: billing.address_2,
+      city: billing.city,
+      state: billing.state,
+      postalCode: billing.postcode,
+      country: normalizeCountryCode(billing.country),
+      phone: billing.phone,
+    }
+
+    const shippingAddress = {
+      firstName: shippingData.first_name,
+      lastName: shippingData.last_name,
+      company: shippingData.company,
+      addressLine1: shippingData.address_1,
+      addressLine2: shippingData.address_2,
+      city: shippingData.city,
+      state: shippingData.state,
+      postalCode: shippingData.postcode,
+      country: normalizeCountryCode(shippingData.country),
+      phone: billing.phone,
     }
 
     try {
       setLoading(true)
-    
-      console.log(bookingPayload)
 
-      const response = await axios.post('/api/bookings', bookingPayload)
-      const data = response.data
+      // 1. Create standard Payload Ecommerce Cart
+      const cartRes = await axios.post('/api/carts', {
+        ...(user?.id ? { customer: user.id } : {}),
+        currency: 'INR',
+        items: items.map((item) => ({
+          product: item.id,
+          quantity: item.quantity || 1,
+          ...(item.checkInDate ? { checkInDate: item.checkInDate } : {}),
+          ...(item.checkOutDate ? { checkOutDate: item.checkOutDate } : {}),
+        })),
+      })
 
-      // Optionally show success
+      const cartID = cartRes.data?.doc?.id || cartRes.data?.id
+      if (!cartID) {
+        throw new Error('Failed to create cart.')
+      }
+
+      // 2. Initiate Payment via standard Payload Ecommerce endpoint
+      const initRes = await axios.post('/api/payments/upi/initiate', {
+        cartID,
+        customerEmail: billing.email || email,
+        billingAddress,
+        shippingAddress,
+      })
+
+      const transactionID = initRes.data?.transactionID
+      if (!transactionID) {
+        throw new Error('Failed to initiate booking payment.')
+      }
+
+      // 3. Confirm Order (creates Payload Order + linked Booking + finalizes Transaction & Cart)
+      const confirmRes = await axios.post('/api/payments/upi/confirm-order', {
+        cartID,
+        transactionID,
+        customerEmail: billing.email || email,
+        billingAddress,
+        shippingAddress,
+      })
+
+      const { bookingCode, orderID } = confirmRes.data || {}
       clearCart()
-      router.push(`/checkout/thank-you?booking-code=${data.doc?.bookingCode}`)
-      // You can also redirect to a thank-you page or order summary:
-      // router.push("/thank-you?booking=" + response.data.id);
+      router.push(
+        `/checkout/thank-you?booking-code=${encodeURIComponent(bookingCode || '')}&order-id=${encodeURIComponent(orderID || '')}`,
+      )
     } catch (err: any) {
-      alert('Booking failed: ' + (err?.response?.data?.message || err?.message))
+      setErrorMsg(
+        err?.response?.data?.message ||
+          err?.response?.data?.errors?.[0]?.message ||
+          err?.message ||
+          'Booking checkout failed.',
+      )
     } finally {
       setLoading(false)
     }
   }
-
-  useEffect(() => {
-    console.log('---', items)
-    if (items.length) {
-      const vendorId = items[0]?.vendor;
-      // @ts-ignore
-      setVendorId(vendorId)
-    }
-  }, [items])
 
   if (!hasCheckedAuth || (authLoading && !isAuthenticated)) {
     return (
@@ -365,8 +432,14 @@ export default function CheckoutPage() {
           </fieldset>
         )}
 
-        <Button type="submit" className="w-full mt-4 text-lg cursor-pointer" disabled={loading}>
-          Place Order
+        {errorMsg && (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {errorMsg}
+          </div>
+        )}
+
+        <Button type="submit" className="w-full mt-4 text-lg cursor-pointer" disabled={loading || items.length === 0}>
+          {loading ? 'Confirming Booking...' : 'Place Order'}
         </Button>
       </form>
 

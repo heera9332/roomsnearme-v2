@@ -8,14 +8,11 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
-
-function getDaysDiff(checkIn: string, checkOut: string) {
-  if (!checkIn || !checkOut) return 1
-  const d1 = new Date(checkIn)
-  const d2 = new Date(checkOut)
-  const diff = Math.ceil((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24))
-  return diff > 0 ? diff : 1
-}
+import {
+  calculateRoomLineTotal,
+  getBookingDays,
+  getPerDayPrice,
+} from '@/lib/booking-pricing'
 
 function formatDate(dateStr: string | Date) {
   if (!dateStr) return ''
@@ -67,15 +64,19 @@ export default function CartPage() {
   }
 
   function perDayPrice(item: any) {
-    return Math.round(item.price / 30)
+    return getPerDayPrice(item.price)
   }
 
   function itemTotal(item: any) {
     const stateDate = dates[item.id] || {}
     const checkIn = stateDate.checkIn || item.checkInDate
     const checkOut = stateDate.checkOut || item.checkOutDate
-    const days = getDaysDiff(checkIn, checkOut)
-    return perDayPrice(item) * days
+    return calculateRoomLineTotal({
+      monthlyPrice: item.price,
+      quantity: item.quantity || 1,
+      checkInDate: checkIn,
+      checkOutDate: checkOut,
+    })
   }
 
   const total = items.reduce((sum, item) => sum + itemTotal(item), 0)
@@ -115,7 +116,7 @@ export default function CartPage() {
               const state = dates[item.id] || {}
               const checkIn = state.checkIn || formatDate(item.checkInDate)
               const checkOut = state.checkOut || formatDate(item.checkOutDate)
-              const days = getDaysDiff(checkIn, checkOut)
+              const days = getBookingDays(checkIn, checkOut)
 
               return (
                 <tr key={item.id} className="border-t">
