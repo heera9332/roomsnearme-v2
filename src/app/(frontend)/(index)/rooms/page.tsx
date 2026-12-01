@@ -1,5 +1,5 @@
-import Loader from '@/components/loader'
 import RoomsList from '@/components/rooms-list'
+import { RoomsPageSkeleton } from '@/components/skeleton/rooms-list'
 import { Suspense } from 'react'
 
 const RoomsPage = () => {
@@ -12,7 +12,7 @@ const RoomsPage = () => {
 
 export default function Page() {
   return (
-    <Suspense fallback={<Loader />}>
+    <Suspense fallback={<RoomsPageSkeleton />}>
       <RoomsPage />
     </Suspense>
   )

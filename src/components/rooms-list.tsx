@@ -2,15 +2,14 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useAppStore } from '@/store/app-store'
 import { useAuthStore } from '@/store/auth-store'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { Room } from '@/payload-types'
-import { Loader2 } from 'lucide-react'
 import { RoomsAuthGuard } from '@/components/rooms-auth-guard'
 import { RoomFiltersSidebar, type RoomFilterValues } from '@/components/room-filters-sidebar'
 import { RoomCard } from '@/components/room-card'
+import { RoomCardSkeleton, RoomsListSkeleton } from '@/components/skeleton/rooms-list'
 import { resolveRoomReviewStats, useRoomReviewStats } from '@/lib/review-stats'
 
 interface RoomsListProps {
@@ -145,11 +144,7 @@ export default function RoomsList({ showSearch = false, showPagination = false }
 
   // Wait for server session check before exposing room UI
   if (!hasCheckedAuth || (authLoading && !isAuthenticated)) {
-    return (
-      <div className="py-16 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    )
+    return <RoomsListSkeleton showSearch={showSearch} />
   }
 
   // If user is not authenticated: Show Login Protection Screen
@@ -173,15 +168,7 @@ export default function RoomsList({ showSearch = false, showPagination = false }
       <div className={gridClassName}>
         {showSkeletons &&
           Array.from({ length: showSearch ? 6 : 8 }).map((_, i) => (
-            <div key={`sk-${i}`} className="bg-white shadow-md rounded-xl overflow-hidden border">
-              <Skeleton className="w-full h-48" />
-              <div className="p-4">
-                <Skeleton className="h-5 w-3/4 mb-2" />
-                <Skeleton className="h-4 w-full mb-2" />
-                <Skeleton className="h-4 w-2/3 mb-4" />
-                <Skeleton className="h-9 w-24" />
-              </div>
-            </div>
+            <RoomCardSkeleton key={`sk-${i}`} />
           ))}
 
         {!showSkeletons &&
