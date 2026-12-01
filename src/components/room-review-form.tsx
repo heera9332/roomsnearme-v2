@@ -24,12 +24,14 @@ export const WriteReview = ({ onSubmitted }: WriteReviewProps) => {
   const [hoverRating, setHoverRating] = useState<number>(0)
   const [reviewText, setReviewText] = useState<string>('')
   const [submitting, setSubmitting] = useState<boolean>(false)
+  const [showValidation, setShowValidation] = useState<boolean>(false)
 
   const canSubmit = rating >= 1 && reviewText.trim().length > 0
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault()
+      setShowValidation(true)
       if (!id) {
         toast.error('Missing room id')
         return
@@ -48,6 +50,7 @@ export const WriteReview = ({ onSubmitted }: WriteReviewProps) => {
         toast.success('Review submitted')
         setRating(0)
         setReviewText('')
+        setShowValidation(false)
         if (onSubmitted) onSubmitted()
       } catch (err: any) {
         if (err?.response?.status === 401) {
@@ -64,32 +67,43 @@ export const WriteReview = ({ onSubmitted }: WriteReviewProps) => {
   )
 
   const renderStars = (interactive = true) => {
+    const activeRating = hoverRating || rating
+
     return (
-      <div className="flex items-center space-x-1">
-        {Array.from({ length: 5 }).map((_, i) => {
-          const idx = i + 1
-          const filled = hoverRating
-            ? idx <= hoverRating
-            : idx <= rating
-          return (
-            <button
-              key={idx}
-              type="button"
-              aria-label={`Rate ${idx} star`}
-              onMouseEnter={() => interactive && setHoverRating(idx)}
-              onMouseLeave={() => interactive && setHoverRating(0)}
-              onClick={() => interactive && setRating(idx)}
-              className="p-0.5"
-            >
-              {filled ? (
-                <Star className="w-5 h-5 text-yellow-500 bg-yellow-500" />
-              ) : (
-                <Star className="w-5 h-5 text-yellow-500/30" />
-              )}
-            </button>
-          )
-        })}
-        <span className="ml-2 text-sm">{rating ? `${rating}/5` : 'Rate this room'}</span>
+      <div className="flex items-center">
+        <div
+          className="flex items-center gap-1"
+          onMouseLeave={() => interactive && setHoverRating(0)}
+        >
+          {Array.from({ length: 5 }).map((_, i) => {
+            const idx = i + 1
+            const filled = idx <= activeRating
+            return (
+              <button
+                key={idx}
+                type="button"
+                aria-label={`Rate ${idx} star${idx > 1 ? 's' : ''}`}
+                aria-pressed={rating === idx}
+                onMouseEnter={() => interactive && setHoverRating(idx)}
+                onFocus={() => interactive && setHoverRating(idx)}
+                onBlur={() => interactive && setHoverRating(0)}
+                onClick={() => interactive && setRating(idx)}
+                className="p-0.5 cursor-pointer rounded transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
+              >
+                <Star
+                  className={`w-6 h-6 transition-colors ${
+                    filled
+                      ? 'fill-yellow-400 text-yellow-500'
+                      : 'fill-transparent text-gray-300'
+                  }`}
+                />
+              </button>
+            )
+          })}
+        </div>
+        <span className="ml-2 text-sm text-gray-600">
+          {activeRating ? `${activeRating}/5` : 'Rate this room'}
+        </span>
       </div>
     )
   }
@@ -109,7 +123,7 @@ export const WriteReview = ({ onSubmitted }: WriteReviewProps) => {
           <div>
             <label className="block mb-1 font-medium">Your Rating</label>
             {renderStars(true)}
-            {rating === 0 && (
+            {showValidation && rating === 0 && (
               <p className="text-xs text-red-500 mt-1">Rating is required</p>
             )}
           </div>
@@ -125,13 +139,13 @@ export const WriteReview = ({ onSubmitted }: WriteReviewProps) => {
               onChange={(e) => setReviewText(e.target.value)}
               rows={4}
             />
-            {reviewText.trim().length === 0 && (
+            {showValidation && reviewText.trim().length === 0 && (
               <p className="text-xs text-red-500 mt-1">Review text is required</p>
             )}
           </div>
 
           <div className="flex items-center gap-4">
-            <Button className='cursor-pointer' type="submit" disabled={!canSubmit || submitting}>
+            <Button className="cursor-pointer" type="submit" disabled={submitting}>
               {submitting ? 'Submitting...' : 'Submit Review'}
             </Button>
             {rating > 0 && (
