@@ -86,7 +86,7 @@ export default function RootLayout({ children }: RootArgs) {
   }
   return (
     <html lang="en" className={lexend.variable}>
-      <body className={`${lexend.className} antialiased`}>
+      <body className="font-sans antialiased">
         <Header />
         <div className="mt-[72px]">{children}</div>
         <Footer />

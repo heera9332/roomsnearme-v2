@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={lexend.variable}>
-      <body className={`${lexend.className} antialiased bg-gray-50 min-h-screen`}>
+      <body className="font-sans antialiased bg-gray-50 min-h-screen">
         {children}
         <CookieBanner />
       </body>
