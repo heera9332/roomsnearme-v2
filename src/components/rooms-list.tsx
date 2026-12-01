@@ -9,8 +9,9 @@ import { useAppStore } from '@/store/app-store'
 import { useAuthStore } from '@/store/auth-store'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { Room } from '@/payload-types'
-import { Search, MapPin, IndianRupee, Loader2 } from 'lucide-react'
+import { MapPin, Loader2 } from 'lucide-react'
 import { RoomsAuthGuard } from '@/components/rooms-auth-guard'
+import { RoomFiltersSidebar, type RoomFilterValues } from '@/components/room-filters-sidebar'
 
 interface RoomsListProps {
   showSearch?: boolean
@@ -43,15 +44,31 @@ export default function RoomsList({ showSearch = false, showPagination = false }
     if (!loading) prevLoading.current = false
   }, [loading, hasFetched])
 
-  // URL-synced state
-  const [search, setSearch] = useState(searchParams.get('s') || '')
-  const [city, setCity] = useState(searchParams.get('city') || '')
-  const [minPrice, setMinPrice] = useState(Number(searchParams.get('minPrice')) || 0)
-  const [maxPrice, setMaxPrice] = useState(Number(searchParams.get('maxPrice')) || 9999999)
+  // URL-synced filter state
+  const [filters, setFilters] = useState<RoomFilterValues>({
+    s: searchParams.get('s') || '',
+    city: searchParams.get('city') || '',
+    type: searchParams.get('type') || '',
+    furnishing: searchParams.get('furnishing') || '',
+    minPrice: searchParams.get('minPrice') || '',
+    maxPrice: searchParams.get('maxPrice') || '',
+  })
+
+  useEffect(() => {
+    setFilters({
+      s: searchParams.get('s') || '',
+      city: searchParams.get('city') || '',
+      type: searchParams.get('type') || '',
+      furnishing: searchParams.get('furnishing') || '',
+      minPrice: searchParams.get('minPrice') || '',
+      maxPrice: searchParams.get('maxPrice') || '',
+    })
+  }, [searchParams])
+
   const page = Number(searchParams.get('page')) || 1
   const limit = Number(searchParams.get('limit')) || 12
 
-  const updateParams = (params: Record<string, any>) => {
+  const updateParams = (params: Record<string, string | number | undefined>) => {
     const sp = new URLSearchParams(searchParams.toString())
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '' && !(typeof v === 'number' && Number.isNaN(v))) {
@@ -60,38 +77,66 @@ export default function RoomsList({ showSearch = false, showPagination = false }
         sp.delete(k)
       }
     })
-    router.push(`/rooms?${sp.toString()}`)
+    const queryString = sp.toString()
+    router.push(queryString ? `/rooms?${queryString}` : '/rooms')
   }
 
   // fetch on param change only when session is verified as authenticated
   useEffect(() => {
     if (hasCheckedAuth && isAuthenticated) {
+      const minP = Number(searchParams.get('minPrice'))
+      const maxP = Number(searchParams.get('maxPrice'))
       loadRooms({
         s: searchParams.get('s') || '',
         page: Number(searchParams.get('page')) || 1,
         limit: Number(searchParams.get('limit')) || 12,
         city: searchParams.get('city') || '',
-        minPrice: Number(searchParams.get('minPrice')) || 0,
-        maxPrice: Number(searchParams.get('maxPrice')) || 99999,
+        type: searchParams.get('type') || '',
+        furnishing: searchParams.get('furnishing') || '',
+        minPrice: Number.isFinite(minP) && minP > 0 ? minP : undefined,
+        maxPrice: Number.isFinite(maxP) && maxP > 0 ? maxP : undefined,
       })
     }
   }, [searchParams, loadRooms, isAuthenticated, hasCheckedAuth])
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
-    updateParams({ s: search.trim(), city: city.trim(), minPrice, maxPrice, page: 1, limit })
+    updateParams({
+      s: filters.s.trim(),
+      city: filters.city.trim(),
+      type: filters.type,
+      furnishing: filters.furnishing,
+      minPrice: filters.minPrice.trim(),
+      maxPrice: filters.maxPrice.trim(),
+      page: 1,
+      limit,
+    })
+  }
+
+  const handleResetFilters = () => {
+    setFilters({ s: '', city: '', type: '', furnishing: '', minPrice: '', maxPrice: '' })
+    router.push('/rooms')
   }
 
   const handlePageChange = (newPage: number) => updateParams({ page: newPage })
 
   const totalRooms = useMemo(
     () => totalRoomsFromStore ?? rooms?.length ?? 0,
-    [totalRoomsFromStore, rooms]
+    [totalRoomsFromStore, rooms],
   )
   const totalPages = Math.max(1, Math.ceil((totalRooms || 0) / limit))
 
   const showSkeletons = !hasFetched || loading
   const showEmpty = hasFetched && !loading && (!rooms || rooms.length === 0)
+
+  const hasActiveFilters = Boolean(
+    searchParams.get('s') ||
+      searchParams.get('city') ||
+      searchParams.get('type') ||
+      searchParams.get('furnishing') ||
+      searchParams.get('minPrice') ||
+      searchParams.get('maxPrice'),
+  )
 
   const qs = searchParams.toString()
   const redirectTarget =
@@ -111,78 +156,22 @@ export default function RoomsList({ showSearch = false, showPagination = false }
     return <RoomsAuthGuard redirectTo={redirectTarget} showPreviewSkeletons />
   }
 
-  return (
-    <div>
-      {showSearch && (
-        <form className="mb-6 bg-gray-50 border rounded-xl p-4 md:p-6 space-y-4 shadow-sm" onSubmit={handleSearch}>
-          <div className="flex flex-col justify-center md:flex-row gap-3">
-            <label className="flex items-center border rounded-lg px-3 bg-white w-full md:w-1/3 shadow-sm">
-              <Search className="h-4 w-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search by title or locality..."
-                className="flex-1 bg-transparent px-2 py-2 outline-none text-sm"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </label>
+  const gridClassName = showSearch
+    ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6'
+    : 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6'
 
-            <label className="flex items-center border rounded-lg px-3 bg-white w-full md:w-1/3 shadow-sm">
-              <MapPin className="h-4 w-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder="City (e.g. Bhopal, Indore, Sagar)"
-                className="flex-1 bg-transparent px-2 py-2 outline-none text-sm"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-              />
-            </label>
-
-            <Button type="submit" className="px-6 py-2 h-10 rounded-lg w-full md:w-auto font-medium cursor-pointer">
-              Search
-            </Button>
-          </div>
-
-          <div className="border-t my-2" />
-
-          <div className="flex flex-col justify-center md:flex-row gap-3 mt-4">
-            <label className="flex items-center border rounded-lg px-3 bg-white w-full md:w-1/6 shadow-sm">
-              <IndianRupee className="h-4 w-4 text-gray-400" />
-              <input
-                type="number"
-                placeholder="Min Price"
-                className="flex-1 bg-transparent px-2 py-2 outline-none text-sm"
-                value={minPrice}
-                onChange={(e) => setMinPrice(Number(e.target.value) || 0)}
-                min={0}
-              />
-            </label>
-
-            <label className="flex items-center border rounded-lg px-3 bg-white w-full md:w-1/6 shadow-sm">
-              <IndianRupee className="h-4 w-4 text-gray-400" />
-              <input
-                type="number"
-                placeholder="Max Price"
-                className="flex-1 bg-transparent px-2 py-2 outline-none text-sm"
-                value={maxPrice}
-                onChange={(e) => setMaxPrice(Number(e.target.value) || 99999)}
-                min={0}
-              />
-            </label>
-          </div>
-        </form>
-      )}
-
+  const catalogContent = (
+    <div className="min-w-0">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">Available Rooms</h2>
+        <h2 className="text-2xl font-bold text-gray-900 mb-0">Available Rooms</h2>
         {totalRooms > 0 && (
           <span className="text-xs text-gray-500 font-medium">{totalRooms} properties found</span>
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+      <div className={gridClassName}>
         {showSkeletons &&
-          Array.from({ length: 8 }).map((_, i) => (
+          Array.from({ length: showSearch ? 6 : 8 }).map((_, i) => (
             <div key={`sk-${i}`} className="bg-white shadow-md rounded-xl overflow-hidden border">
               <Skeleton className="w-full h-48" />
               <div className="p-4">
@@ -194,16 +183,28 @@ export default function RoomsList({ showSearch = false, showPagination = false }
             </div>
           ))}
 
-        {!showSkeletons && rooms && rooms.length > 0 &&
+        {!showSkeletons &&
+          rooms &&
+          rooms.length > 0 &&
           rooms.map((room: Room) => (
-            <div key={room.id} className="bg-white shadow-sm hover:shadow-md transition rounded-xl overflow-hidden border flex flex-col justify-between">
-              <Link href={`/rooms/${room.id}`}>
-                <div className="relative aspect-[4/3] bg-gray-100">
+            <div
+              key={room.id}
+              className="bg-white shadow-sm hover:shadow-md transition rounded-xl overflow-hidden border flex flex-col"
+            >
+              <Link href={`/rooms/${room.id}`} className="flex flex-col flex-1">
+                <div className="relative aspect-[4/3] bg-gray-100 shrink-0">
                   <Image
-                    src={(room.featuredImage as any)?.url || '/images/placeholder.avif'}
+                    src={
+                      (typeof room.featuredImage === 'object' ? room.featuredImage?.url : '') ||
+                      '/images/placeholder.avif'
+                    }
                     alt={room?.title || 'Room'}
                     fill
-                    sizes="(min-width:1024px) 25vw, (min-width:768px) 33vw, (min-width:640px) 50vw, 100vw"
+                    sizes={
+                      showSearch
+                        ? '(min-width:1280px) 25vw, (min-width:640px) 50vw, 100vw'
+                        : '(min-width:1024px) 25vw, (min-width:768px) 33vw, (min-width:640px) 50vw, 100vw'
+                    }
                     className="object-cover"
                     priority={false}
                   />
@@ -213,27 +214,41 @@ export default function RoomsList({ showSearch = false, showPagination = false }
                     </span>
                   )}
                 </div>
-                <div className="p-4">
-                  <h3 className="text-base font-bold text-gray-900 line-clamp-1" title={room?.title}>
+                <div className="p-4 flex flex-col flex-1">
+                  <h3 className="text-base font-bold text-gray-900 line-clamp-1 mb-0" title={room?.title}>
                     {room?.title}
                   </h3>
                   <div className="text-gray-500 text-xs mt-1.5 flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                    <span className="truncate">{room.area ? `${room.area}, ${room.city}` : room.city}</span>
+                    <span className="truncate">
+                      {room.area ? `${room.area}, ${room.city}` : room.city}
+                    </span>
                   </div>
-                  <p className="text-primary mt-3 font-bold text-base">₹{room?.pricePerMonth} <span className="text-xs font-normal text-gray-500">/ month</span></p>
-                  <Button className="w-full cursor-pointer mt-3 py-2 rounded-lg text-xs font-medium">
-                    View Details
-                  </Button>
+                  <div className="mt-auto pt-3">
+                    <p className="text-primary font-bold text-base">
+                      ₹{room?.pricePerMonth}{' '}
+                      <span className="text-xs font-normal text-gray-500">/ month</span>
+                    </p>
+                    <Button className="w-full cursor-pointer mt-3 py-2 rounded-lg text-xs font-medium">
+                      View Details
+                    </Button>
+                  </div>
                 </div>
               </Link>
             </div>
           ))}
 
         {showEmpty && (
-          <div className="col-span-full text-center py-12 bg-white rounded-xl border p-8">
+          <div className="col-span-full text-center py-12 bg-white rounded-xl border p-8 space-y-3">
             <p className="text-gray-500 font-medium">No rooms found matching your search.</p>
-            <p className="text-xs text-gray-400 mt-1">Try changing your search keywords or city filter.</p>
+            <p className="text-xs text-gray-400">
+              Try changing your search keywords, room type, or city filter.
+            </p>
+            {hasActiveFilters && (
+              <Button variant="outline" size="sm" onClick={handleResetFilters} className="cursor-pointer">
+                Reset Filters
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -264,4 +279,21 @@ export default function RoomsList({ showSearch = false, showPagination = false }
       ) : null}
     </div>
   )
+
+  if (showSearch) {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+        <RoomFiltersSidebar
+          values={filters}
+          onChange={(next) => setFilters((prev) => ({ ...prev, ...next }))}
+          onSubmit={handleSearch}
+          onReset={handleResetFilters}
+          hasActiveFilters={hasActiveFilters}
+        />
+        <div className="lg:col-span-3 min-w-0">{catalogContent}</div>
+      </div>
+    )
+  }
+
+  return catalogContent
 }

@@ -16,6 +16,8 @@ interface AppState {
     limit?: number
     page?: number
     city?: string
+    type?: string
+    furnishing?: string
     minPrice?: number
     maxPrice?: number
   }) => Promise<void>
@@ -49,25 +51,29 @@ export const useAppStore = create<AppState>()(
 
       loadRooms: async (query) => {
         try {
-          const q = query?.s || ''
-          const limit = query?.limit || 10
-          const page = query?.page || 1
-          const city = query?.city || ''
-          const minPrice = query?.minPrice || 0
-          const maxPrice = query?.maxPrice || 9999999
+          const params: Record<string, string | number> = {
+            page: query?.page || 1,
+            limit: query?.limit || 12,
+            depth: 1,
+          }
+
+          if (query?.s?.trim()) params['where[title][like]'] = query.s.trim()
+          if (query?.city?.trim()) params['where[city][like]'] = query.city.trim()
+          if (query?.type?.trim()) params['where[type][equals]'] = query.type.trim()
+          if (query?.furnishing?.trim()) params['where[furnishing][equals]'] = query.furnishing.trim()
+          if (typeof query?.minPrice === 'number' && query.minPrice > 0) {
+            params['where[pricePerMonth][greater_than_equal]'] = query.minPrice
+          }
+          if (typeof query?.maxPrice === 'number' && query.maxPrice > 0) {
+            params['where[pricePerMonth][less_than_equal]'] = query.maxPrice
+          }
 
           set({ loadingRooms: true })
-          const res = await axios.get(
-            `/api/rooms?page=${page}&limit=${limit}` +
-              `&where[title][like]=${q}` +
-              `&where[city][like]=${city}` +
-              `&where[pricePerMonth][greater_than_equal]=${minPrice}` +
-              `&where[pricePerMonth][less_than_equal]=${maxPrice}`,
-          )
+          const res = await axios.get('/api/rooms', { params })
           const data: Room[] = res.data?.docs || []
           set({
             rooms: data,
-            totalRooms: res.data?.totalDocs || res.data?.total || 0, // adapt to your API's total count property
+            totalRooms: res.data?.totalDocs || res.data?.total || 0,
           })
         } catch (error) {
           console.log('failed to load rooms', error)
