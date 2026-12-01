@@ -1,15 +1,17 @@
 'use client'
-import React, { useRef } from 'react'
-import { Swiper, SwiperSlide } from 'swiper/react'
-import { Navigation, Pagination } from 'swiper/modules'
+import React, { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+  type CarouselApi,
+} from '@/components/ui/carousel'
 
-import 'swiper/css'
-import 'swiper/css/pagination'
-import 'swiper/css/navigation'
-
-const citties = [
+const cities = [
   {
     name: 'Sagar',
     roomsLink: '/blogs/rooms-in-sagar',
@@ -47,87 +49,84 @@ const citties = [
 ]
 
 function CitiesSlider() {
-  const prevRef = useRef<HTMLDivElement | null>(null)
-  const nextRef = useRef<HTMLDivElement | null>(null)
+  const [api, setApi] = useState<CarouselApi>()
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const [scrollSnaps, setScrollSnaps] = useState<number[]>([])
+
+  useEffect(() => {
+    if (!api) return
+
+    const updateState = () => {
+      setScrollSnaps(api.scrollSnapList())
+      setSelectedIndex(api.selectedScrollSnap())
+    }
+
+    updateState()
+    api.on('select', updateState)
+    api.on('reInit', updateState)
+
+    return () => {
+      api.off('select', updateState)
+      api.off('reInit', updateState)
+    }
+  }, [api])
 
   return (
     <div className="w-full relative">
       <h2 className="text-2xl font-semibold mb-6">Rooms In Cities</h2>
 
-      {/* Custom Navigation Buttons */}
-      <div
-        ref={prevRef}
-        className="mt-6 absolute -left-5 top-1/2 transform -translate-y-1/2 z-10 cursor-pointer p-2 bg-white rounded-full shadow-md hover:bg-gray-100"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          className="w-6 h-6"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-        </svg>
-      </div>
-      <div
-        ref={nextRef}
-        className="mt-6 absolute -right-5 top-1/2 transform -translate-y-1/2 z-10 cursor-pointer p-2 bg-white rounded-full shadow-md hover:bg-gray-100"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          className="w-6 h-6"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-        </svg>
-      </div>
-
-      <Swiper
-        loop
-        freeMode
-        slidesPerView={1}
-        spaceBetween={10}
-        modules={[Pagination, Navigation]}
-        pagination={{ clickable: true }}
-        navigation={{
-          prevEl: prevRef.current,
-          nextEl: nextRef.current,
+      <Carousel
+        setApi={setApi}
+        opts={{
+          align: 'start',
+          loop: true,
+          dragFree: true,
         }}
-        onInit={(swiper) => {
-          // @ts-ignore
-          swiper.params.navigation.prevEl = prevRef.current
-          // @ts-ignore
-          swiper.params.navigation.nextEl = nextRef.current
-          swiper.navigation.init()
-          swiper.navigation.update()
-        }}
-        breakpoints={{
-          640: { slidesPerView: 2, spaceBetween: 20 },
-          768: { slidesPerView: 3, spaceBetween: 30 },
-          1024: { slidesPerView: 4, spaceBetween: 40 },
-        }}
+        className="w-full"
       >
-        {citties.map((city, index) => (
-          <SwiperSlide key={index}>
-            <Link href={`rooms?city=${city.name}`}>
-              <div className="relative overflow-hidden shadow-md rounded-lg">
-                <Image
-                  width={1000}
-                  height={1000}
-                  src={city.cityImages}
-                  alt={city.name}
-                  className="w-full h-48 object-cover"
-                />
-                <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white p-2 text-center">
-                  {city.name}
+        <CarouselContent className="-ml-2.5 sm:-ml-5 md:-ml-[30px] lg:-ml-10">
+          {cities.map((city) => (
+            <CarouselItem
+              key={city.name}
+              className="pl-2.5 sm:pl-5 md:pl-[30px] lg:pl-10 sm:basis-1/2 md:basis-1/3 lg:basis-1/4"
+            >
+              <Link href={`/rooms?city=${city.name}`}>
+                <div className="relative overflow-hidden shadow-md rounded-lg">
+                  <Image
+                    width={1000}
+                    height={1000}
+                    src={city.cityImages}
+                    alt={city.name}
+                    className="w-full h-48 object-cover"
+                  />
+                  <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white p-2 text-center">
+                    {city.name}
+                  </div>
                 </div>
-              </div>
-            </Link>
-          </SwiperSlide>
-        ))}
-      </Swiper>
+              </Link>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+
+        <CarouselPrevious className="-left-5 size-10 bg-white border-0 text-gray-800 shadow-md hover:bg-gray-100 cursor-pointer" />
+        <CarouselNext className="-right-5 size-10 bg-white border-0 text-gray-800 shadow-md hover:bg-gray-100 cursor-pointer" />
+      </Carousel>
+
+      {scrollSnaps.length > 1 && (
+        <div className="flex justify-center gap-2 mt-4">
+          {scrollSnaps.map((_, index) => (
+            <button
+              key={index}
+              type="button"
+              aria-label={`Go to slide ${index + 1}`}
+              onClick={() => api?.scrollTo(index)}
+              className={`h-2.5 w-2.5 rounded-full transition-colors cursor-pointer ${
+                selectedIndex === index ? 'bg-primary' : 'bg-gray-300 hover:bg-gray-400'
+              }`}
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
