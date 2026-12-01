@@ -44,19 +44,19 @@ export default function Header() {
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex gap-6 md:items-center">
-          <Link href="/" className="text-gray-700 font-medium hover:text-[#003b95] transition">
+          <Link href="/" className="text-gray-700 font-medium hover:text-primary transition">
             Home
           </Link>
-          <Link href="/rooms" className="text-gray-700 font-medium hover:text-[#003b95] transition">
+          <Link href="/rooms" className="text-gray-700 font-medium hover:text-primary transition">
             Rooms
           </Link>
-          <Link href="/blogs" className="text-gray-700 font-medium hover:text-[#003b95] transition">
+          <Link href="/blogs" className="text-gray-700 font-medium hover:text-primary transition">
             Blogs
           </Link>
-          <Link href="/about" className="text-gray-700 font-medium hover:text-[#003b95] transition">
+          <Link href="/about" className="text-gray-700 font-medium hover:text-primary transition">
             About
           </Link>
-          <Link href="/contact" className="text-gray-700 font-medium hover:text-[#003b95] transition">
+          <Link href="/contact" className="text-gray-700 font-medium hover:text-primary transition">
             Contact
           </Link>
 
@@ -67,7 +67,7 @@ export default function Header() {
                 onClick={() => setUserDropdown(!userDropdown)}
                 className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-2 rounded-lg transition text-sm font-medium"
               >
-                <div className="w-7 h-7 rounded-full bg-[#003b95] text-white flex items-center justify-center text-xs font-bold uppercase">
+                <div className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold uppercase">
                   {user.name?.charAt(0) || user.email?.charAt(0) || 'U'}
                 </div>
                 <span className="max-w-[120px] truncate">{user.name || user.username}</span>
@@ -147,7 +147,7 @@ export default function Header() {
             <div className="flex items-center gap-2">
               <Link
                 href="/auth?action=login"
-                className="bg-[#003b95] text-white px-4 py-2 rounded-md hover:bg-blue-700 transition flex gap-2 items-center text-sm font-medium cursor-pointer shadow-sm"
+                className="bg-primary text-primary-foreground px-4 py-2 rounded-md hover:bg-primary/90 transition flex gap-2 items-center text-sm font-medium cursor-pointer shadow-sm"
               >
                 <LogIn size={15} />
                 Sign In
@@ -161,14 +161,14 @@ export default function Header() {
           {isAuthenticated && user && (
             <Link
               href={isVendor ? '/dashboard' : '/my-account'}
-              className="w-8 h-8 rounded-full bg-[#003b95] text-white flex items-center justify-center text-xs font-bold uppercase"
+              className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold uppercase"
             >
               {user.name?.charAt(0) || user.email?.charAt(0) || 'U'}
             </Link>
           )}
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="text-2xl text-gray-700 hover:text-[#003b95] focus:outline-none p-1"
+            className="text-2xl text-gray-700 hover:text-primary focus:outline-none p-1"
           >
             {isOpen ? '✕' : '☰'}
           </button>
@@ -184,35 +184,35 @@ export default function Header() {
             <Link
               href="/"
               onClick={() => setIsOpen(false)}
-              className="text-gray-800 font-medium hover:text-[#003b95] transition text-base py-1"
+              className="text-gray-800 font-medium hover:text-primary transition text-base py-1"
             >
               Home
             </Link>
             <Link
               href="/rooms"
               onClick={() => setIsOpen(false)}
-              className="text-gray-800 font-medium hover:text-[#003b95] transition text-base py-1"
+              className="text-gray-800 font-medium hover:text-primary transition text-base py-1"
             >
               Rooms
             </Link>
             <Link
               href="/blogs"
               onClick={() => setIsOpen(false)}
-              className="text-gray-800 font-medium hover:text-[#003b95] transition text-base py-1"
+              className="text-gray-800 font-medium hover:text-primary transition text-base py-1"
             >
               Blogs
             </Link>
             <Link
               href="/about"
               onClick={() => setIsOpen(false)}
-              className="text-gray-800 font-medium hover:text-[#003b95] transition text-base py-1"
+              className="text-gray-800 font-medium hover:text-primary transition text-base py-1"
             >
               About
             </Link>
             <Link
               href="/contact"
               onClick={() => setIsOpen(false)}
-              className="text-gray-800 font-medium hover:text-[#003b95] transition text-base py-1"
+              className="text-gray-800 font-medium hover:text-primary transition text-base py-1"
             >
               Contact
             </Link>
@@ -269,7 +269,7 @@ export default function Header() {
               <Link
                 href="/auth?action=login"
                 onClick={() => setIsOpen(false)}
-                className="flex justify-center items-center gap-2 w-full bg-[#003b95] text-white py-3 rounded-md font-medium text-sm shadow-sm"
+                className="flex justify-center items-center gap-2 w-full bg-primary text-primary-foreground py-3 rounded-md font-medium text-sm shadow-sm hover:bg-primary/90 transition"
               >
                 <LogIn size={16} />
                 Sign In / Register

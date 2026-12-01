@@ -213,7 +213,7 @@ function MyAccountContent() {
   if (authLoading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[#003b95]" />
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     )
   }
@@ -230,7 +230,7 @@ function MyAccountContent() {
           <div className="flex gap-4 justify-center">
             <Link
               href="/auth?action=login&redirect_to=/my-account"
-              className="bg-[#003b95] text-white px-6 py-2.5 rounded-lg font-medium hover:bg-blue-800 transition"
+              className="bg-primary text-primary-foreground px-6 py-2.5 rounded-lg font-medium hover:bg-primary/90 transition"
             >
               Sign In
             </Link>
@@ -269,7 +269,7 @@ function MyAccountContent() {
         <aside className="md:col-span-1">
           <Card className="p-3 shadow-sm border rounded-xl overflow-hidden sticky top-24">
             <div className="p-3 border-b bg-gray-50/70 rounded-lg mb-2 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[#003b95] text-white flex items-center justify-center font-bold text-sm">
+              <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm">
                 {user.name?.charAt(0) || 'C'}
               </div>
               <div className="overflow-hidden">
@@ -283,7 +283,7 @@ function MyAccountContent() {
                 onClick={() => changeTab('dashboard')}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left ${
                   activeTab === 'dashboard'
-                    ? 'bg-[#003b95] text-white'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
@@ -295,7 +295,7 @@ function MyAccountContent() {
                 onClick={() => changeTab('bookings')}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left ${
                   activeTab === 'bookings'
-                    ? 'bg-[#003b95] text-white'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
@@ -307,7 +307,7 @@ function MyAccountContent() {
                 onClick={() => changeTab('saved')}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left ${
                   activeTab === 'saved'
-                    ? 'bg-[#003b95] text-white'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
@@ -319,7 +319,7 @@ function MyAccountContent() {
                 onClick={() => changeTab('addresses')}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left ${
                   activeTab === 'addresses'
-                    ? 'bg-[#003b95] text-white'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
@@ -331,7 +331,7 @@ function MyAccountContent() {
                 onClick={() => changeTab('account')}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left ${
                   activeTab === 'account'
-                    ? 'bg-[#003b95] text-white'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
@@ -361,15 +361,15 @@ function MyAccountContent() {
                 <h2 className="text-xl font-bold text-gray-900 mb-2">Hello, {user.name || user.username}</h2>
                 <p className="text-gray-600 text-sm leading-relaxed mb-6">
                   From your account dashboard you can view your{' '}
-                  <button onClick={() => changeTab('bookings')} className="text-[#003b95] underline font-medium">
+                  <button onClick={() => changeTab('bookings')} className="text-primary underline font-medium">
                     recent bookings
                   </button>
                   , manage your{' '}
-                  <button onClick={() => changeTab('addresses')} className="text-[#003b95] underline font-medium">
+                  <button onClick={() => changeTab('addresses')} className="text-primary underline font-medium">
                     billing and shipping addresses
                   </button>
                   , and{' '}
-                  <button onClick={() => changeTab('account')} className="text-[#003b95] underline font-medium">
+                  <button onClick={() => changeTab('account')} className="text-primary underline font-medium">
                     edit your password and account details
                   </button>
                   .
@@ -378,16 +378,16 @@ function MyAccountContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div
                     onClick={() => changeTab('bookings')}
-                    className="p-4 border rounded-xl hover:border-[#003b95] transition cursor-pointer bg-gray-50/50 hover:bg-blue-50/30"
+                    className="p-4 border rounded-xl hover:border-primary transition cursor-pointer bg-gray-50/50 hover:bg-accent/50"
                   >
-                    <CalendarCheck className="w-6 h-6 text-[#003b95] mb-2" />
+                    <CalendarCheck className="w-6 h-6 text-primary mb-2" />
                     <h3 className="font-semibold text-gray-900">My Bookings</h3>
                     <p className="text-xs text-gray-500 mt-1">Track booking statuses and rent schedules</p>
                   </div>
 
                   <div
                     onClick={() => changeTab('saved')}
-                    className="p-4 border rounded-xl hover:border-[#003b95] transition cursor-pointer bg-gray-50/50 hover:bg-blue-50/30"
+                    className="p-4 border rounded-xl hover:border-primary transition cursor-pointer bg-gray-50/50 hover:bg-accent/50"
                   >
                     <Heart className="w-6 h-6 text-red-500 mb-2" />
                     <h3 className="font-semibold text-gray-900">Saved Rooms</h3>
@@ -396,7 +396,7 @@ function MyAccountContent() {
 
                   <div
                     onClick={() => changeTab('addresses')}
-                    className="p-4 border rounded-xl hover:border-[#003b95] transition cursor-pointer bg-gray-50/50 hover:bg-blue-50/30"
+                    className="p-4 border rounded-xl hover:border-primary transition cursor-pointer bg-gray-50/50 hover:bg-accent/50"
                   >
                     <MapPin className="w-6 h-6 text-emerald-600 mb-2" />
                     <h3 className="font-semibold text-gray-900">Addresses</h3>
@@ -436,7 +436,7 @@ function MyAccountContent() {
 
               {loadingBookings ? (
                 <div className="py-12 text-center text-gray-500">
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#003b95]" />
+                  <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-primary" />
                   Loading your bookings...
                 </div>
               ) : bookings.length === 0 ? (
@@ -446,7 +446,7 @@ function MyAccountContent() {
                   <p className="text-xs text-gray-400 mt-1 mb-4">You haven&apos;t booked any rooms yet.</p>
                   <Link
                     href="/rooms"
-                    className="bg-[#003b95] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-800 transition inline-block"
+                    className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition inline-block"
                   >
                     Find a Room
                   </Link>
@@ -476,7 +476,7 @@ function MyAccountContent() {
                             </td>
                             <td className="py-3 px-3">
                               {roomId ? (
-                                <Link href={`/rooms/${roomId}`} className="text-[#003b95] hover:underline font-medium">
+                                <Link href={`/rooms/${roomId}`} className="text-primary hover:underline font-medium">
                                   {roomTitle}
                                 </Link>
                               ) : (
@@ -537,7 +537,7 @@ function MyAccountContent() {
                   <p className="text-xs text-gray-400 mt-1 mb-4">Save properties you like to view them easily later.</p>
                   <Link
                     href="/rooms"
-                    className="bg-[#003b95] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-800 transition inline-block"
+                    className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition inline-block"
                   >
                     Browse Catalog
                   </Link>
@@ -559,13 +559,13 @@ function MyAccountContent() {
                         <p className="text-xs text-gray-500 mt-1">
                           {room.city} • {room.type}
                         </p>
-                        <p className="text-[#003b95] font-bold mt-2">₹{room.pricePerMonth} / month</p>
+                        <p className="text-primary font-bold mt-2">₹{room.pricePerMonth} / month</p>
                       </div>
 
                       <div className="flex gap-2 mt-4">
                         <Link
                           href={`/rooms/${room.id}`}
-                          className="flex-1 bg-[#003b95] text-white text-center py-2 rounded-lg text-xs font-medium hover:bg-blue-800 transition"
+                          className="flex-1 bg-primary text-primary-foreground text-center py-2 rounded-lg text-xs font-medium hover:bg-primary/90 transition"
                         >
                           View Details
                         </Link>
@@ -597,7 +597,7 @@ function MyAccountContent() {
                 {/* Billing Address */}
                 <div>
                   <h3 className="font-semibold text-gray-900 text-base mb-3 flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-[#003b95]" />
+                    <ShieldCheck className="w-4 h-4 text-primary" />
                     Billing Address
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -691,7 +691,7 @@ function MyAccountContent() {
                         type="checkbox"
                         checked={shippingSameAsBilling}
                         onChange={(e) => setShippingSameAsBilling(e.target.checked)}
-                        className="rounded text-[#003b95]"
+                        className="rounded text-primary accent-primary"
                       />
                       Same as Billing
                     </label>
@@ -759,7 +759,7 @@ function MyAccountContent() {
                   )}
                 </div>
 
-                <Button type="submit" disabled={saving} className="bg-[#003b95] text-white">
+                <Button type="submit" disabled={saving}>
                   {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Save Addresses'}
                 </Button>
               </form>
@@ -835,7 +835,7 @@ function MyAccountContent() {
                   </div>
                 </div>
 
-                <Button type="submit" disabled={saving} className="bg-[#003b95] text-white">
+                <Button type="submit" disabled={saving}>
                   {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Save Changes'}
                 </Button>
               </form>
@@ -852,7 +852,7 @@ export default function MyAccountPage() {
     <Suspense
       fallback={
         <div className="min-h-[60vh] flex items-center justify-center">
-          <Loader2 className="w-8 h-8 animate-spin text-[#003b95]" />
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
       }
     >

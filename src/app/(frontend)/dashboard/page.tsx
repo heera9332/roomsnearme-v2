@@ -225,7 +225,7 @@ export default function VendorDashboardPage() {
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[#003b95]" />
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     )
   }
@@ -234,7 +234,7 @@ export default function VendorDashboardPage() {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
         <Card className="max-w-md w-full p-8 text-center shadow-md">
-          <Building className="w-16 h-16 text-[#003b95] mx-auto mb-4" />
+          <Building className="w-16 h-16 text-primary mx-auto mb-4" />
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Vendor Portal</h1>
           <p className="text-gray-600 mb-6 text-sm">
             Sign in with your vendor account to manage your property listings, bookings, and inquiries.
@@ -242,7 +242,7 @@ export default function VendorDashboardPage() {
           <div className="flex flex-col gap-3">
             <Link
               href="/auth?action=login&role=vendor&redirect_to=/dashboard"
-              className="w-full bg-[#003b95] text-white py-2.5 rounded-lg font-medium hover:bg-blue-800 transition"
+              className="w-full bg-primary text-primary-foreground py-2.5 rounded-lg font-medium hover:bg-primary/90 transition"
             >
               Sign In as Vendor
             </Link>
@@ -276,7 +276,7 @@ export default function VendorDashboardPage() {
             </Link>
             <Link
               href="/auth?action=register&role=vendor&redirect_to=/dashboard"
-              className="w-full bg-[#003b95] text-white py-2.5 rounded-lg font-medium hover:bg-blue-800 transition"
+              className="w-full bg-primary text-primary-foreground py-2.5 rounded-lg font-medium hover:bg-primary/90 transition"
             >
               Create Vendor Account
             </Link>
@@ -318,13 +318,13 @@ export default function VendorDashboardPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="hidden md:flex items-center gap-1 text-xs text-gray-600 hover:text-[#003b95] font-medium"
+            className="hidden md:flex items-center gap-1 text-xs text-gray-600 hover:text-primary font-medium"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Website
           </Link>
           <Separator orientation="vertical" className="h-6 hidden md:block" />
           <div className="flex items-center gap-2 text-sm">
-            <div className="w-8 h-8 rounded-full bg-[#003b95] text-white flex items-center justify-center font-bold text-xs">
+            <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
               {user.name?.charAt(0) || 'V'}
             </div>
             <span className="font-medium text-gray-800 hidden sm:inline">{user.name || user.username}</span>
@@ -347,7 +347,7 @@ export default function VendorDashboardPage() {
                   setMsg(null)
                 }}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left whitespace-nowrap ${
-                  tab === 'overview' ? 'bg-[#003b95] text-white' : 'text-gray-700 hover:bg-gray-100'
+                  tab === 'overview' ? 'bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
                 <LayoutDashboard className="w-4 h-4 shrink-0" />
@@ -360,7 +360,7 @@ export default function VendorDashboardPage() {
                   setMsg(null)
                 }}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left whitespace-nowrap ${
-                  tab === 'rooms' ? 'bg-[#003b95] text-white' : 'text-gray-700 hover:bg-gray-100'
+                  tab === 'rooms' ? 'bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
                 <Home className="w-4 h-4 shrink-0" />
@@ -373,7 +373,7 @@ export default function VendorDashboardPage() {
                   setMsg(null)
                 }}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left whitespace-nowrap ${
-                  tab === 'add-room' ? 'bg-[#003b95] text-white' : 'text-gray-700 hover:bg-gray-100'
+                  tab === 'add-room' ? 'bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
                 <PlusCircle className="w-4 h-4 shrink-0" />
@@ -386,7 +386,7 @@ export default function VendorDashboardPage() {
                   setMsg(null)
                 }}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left whitespace-nowrap ${
-                  tab === 'bookings' ? 'bg-[#003b95] text-white' : 'text-gray-700 hover:bg-gray-100'
+                  tab === 'bookings' ? 'bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
                 <CalendarCheck className="w-4 h-4 shrink-0" />
@@ -404,7 +404,7 @@ export default function VendorDashboardPage() {
                   setMsg(null)
                 }}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left whitespace-nowrap ${
-                  tab === 'payout' ? 'bg-[#003b95] text-white' : 'text-gray-700 hover:bg-gray-100'
+                  tab === 'payout' ? 'bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
                 <CreditCard className="w-4 h-4 shrink-0" />
@@ -448,7 +448,7 @@ export default function VendorDashboardPage() {
                       <p className="text-2xl font-bold text-gray-900 mt-1">{rooms.length}</p>
                       <p className="text-xs text-green-600 mt-1">{activeRoomsCount} active</p>
                     </div>
-                    <div className="w-10 h-10 rounded-lg bg-blue-50 text-[#003b95] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                       <Home className="w-5 h-5" />
                     </div>
                   </div>
@@ -499,7 +499,7 @@ export default function VendorDashboardPage() {
                 <Card className="p-6 border shadow-sm lg:col-span-2">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-bold text-gray-900 text-lg">Recent Booking Inquiries</h3>
-                    <Button variant="ghost" size="sm" onClick={() => setTab('bookings')} className="text-xs text-[#003b95]">
+                    <Button variant="ghost" size="sm" onClick={() => setTab('bookings')} className="text-xs text-primary">
                       View All
                     </Button>
                   </div>
@@ -563,7 +563,7 @@ export default function VendorDashboardPage() {
                   <h2 className="text-xl font-bold text-gray-900">My Room Listings</h2>
                   <p className="text-xs text-gray-500 mt-1">Manage status, prices, and details of your properties.</p>
                 </div>
-                <Button onClick={() => setTab('add-room')} className="bg-[#003b95] text-white text-xs">
+                <Button onClick={() => setTab('add-room')} className="text-xs">
                   <PlusCircle className="w-4 h-4 mr-1" /> Add Listing
                 </Button>
               </div>
@@ -571,7 +571,7 @@ export default function VendorDashboardPage() {
 
               {loadingRooms ? (
                 <div className="py-12 text-center text-gray-500">
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#003b95]" />
+                  <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-primary" />
                   Loading your properties...
                 </div>
               ) : rooms.length === 0 ? (
@@ -579,7 +579,7 @@ export default function VendorDashboardPage() {
                   <Home className="w-12 h-12 text-gray-300 mx-auto mb-3" />
                   <p className="text-gray-600 font-medium">No room listings yet</p>
                   <p className="text-xs text-gray-400 mt-1 mb-4">Click below to publish your first property.</p>
-                  <Button onClick={() => setTab('add-room')} className="bg-[#003b95] text-white text-sm">
+                  <Button onClick={() => setTab('add-room')} className="text-sm">
                     Add Room Listing
                   </Button>
                 </div>
@@ -601,7 +601,7 @@ export default function VendorDashboardPage() {
                           <p className="text-xs text-gray-500">
                             {room.city?.toUpperCase()} • {room.type?.toUpperCase()} • {room.furnishing}
                           </p>
-                          <p className="text-sm font-semibold text-[#003b95] mt-1">₹{room.pricePerMonth} / month</p>
+                          <p className="text-sm font-semibold text-primary mt-1">₹{room.pricePerMonth} / month</p>
                         </div>
                       </div>
 
@@ -625,7 +625,7 @@ export default function VendorDashboardPage() {
                         <Link
                           href={`/rooms/${room.id}`}
                           target="_blank"
-                          className="text-xs text-gray-600 hover:text-[#003b95] border px-3 py-1.5 rounded-lg flex items-center gap-1"
+                          className="text-xs text-gray-600 hover:text-primary border px-3 py-1.5 rounded-lg flex items-center gap-1"
                         >
                           <ExternalLink className="w-3 h-3" /> View Live
                         </Link>
@@ -764,7 +764,7 @@ export default function VendorDashboardPage() {
                   </div>
                 </div>
 
-                <Button type="submit" disabled={saving} className="bg-[#003b95] text-white">
+                <Button type="submit" disabled={saving}>
                   {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Publish Room Listing'}
                 </Button>
               </form>
@@ -906,7 +906,7 @@ export default function VendorDashboardPage() {
                   />
                 </div>
 
-                <Button type="submit" disabled={saving} className="bg-[#003b95] text-white">
+                <Button type="submit" disabled={saving}>
                   {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Save Payout Details'}
                 </Button>
               </form>

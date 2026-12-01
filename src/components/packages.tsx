@@ -60,7 +60,7 @@ const packages = [
 export default function Packages() {
   return (
     <div className="bg-[#F5F7FA] py-12 min-h-screen font-sans">
-      <h2 className="text-3xl md:text-4xl font-extrabold text-center text-[#003580] mb-2 tracking-tight">
+      <h2 className="text-3xl md:text-4xl font-extrabold text-center text-primary mb-2 tracking-tight">
         Choose Your Package
       </h2>
       <p className="text-center text-gray-800 mb-8 text-lg">
@@ -73,22 +73,22 @@ export default function Packages() {
             className={`
               relative bg-white rounded-2xl shadow-xl p-7 flex flex-col w-full max-w-xs
               border transition-all duration-200
-              ${idx === 2 ? 'border-2 border-[#003580] scale-105' : 'border border-gray-200'}
+              ${idx === 2 ? 'border-2 border-primary scale-105' : 'border border-border'}
             `}
           >
             {idx === 2 && (
-              <div className="absolute top-4 right-4 bg-[#003580] text-white rounded px-3 py-1 text-xs font-bold tracking-wide z-10">
+              <div className="absolute top-4 right-4 bg-primary text-primary-foreground rounded px-3 py-1 text-xs font-bold tracking-wide z-10">
                 Best Value
               </div>
             )}
-            <h3 className="text-xl font-bold text-[#003580] mb-2">{pkg.name}</h3>
+            <h3 className="text-xl font-bold text-primary mb-2">{pkg.name}</h3>
             <div className="flex items-end gap-2 mb-2">
               {pkg.oldPrice && (
                 <span className="line-through text-gray-400 text-base">{pkg.oldPrice}</span>
               )}
-              <span className="text-2xl font-extrabold text-[#003580]">{pkg.price}</span>
+              <span className="text-2xl font-extrabold text-primary">{pkg.price}</span>
             </div>
-            <div className="inline-block bg-[#003580] text-[#FBBF24] rounded px-3 py-1 font-semibold text-sm mb-4">
+            <div className="inline-block bg-primary text-[#FBBF24] rounded px-3 py-1 font-semibold text-sm mb-4">
               {pkg.validity} Validity
             </div>
             <ul className="mb-6 flex-1">
@@ -101,7 +101,7 @@ export default function Packages() {
                   `}
                 >
                   {feat.included === true && (
-                    <span className="text-[#003580] text-lg font-bold">✔</span>
+                    <span className="text-primary text-lg font-bold">✔</span>
                   )}
                   {feat.included === false && (
                     <span className="text-gray-200 text-lg font-bold">—</span>
@@ -116,8 +116,8 @@ export default function Packages() {
             <button
               type="button"
               className="
-                mt-auto bg-[#003580] hover:bg-[#032d5a] text-white font-bold py-2 rounded-lg text-base transition
-                focus:outline-none focus:ring-2 focus:ring-[#003580] focus:ring-offset-2
+                mt-auto bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-2 rounded-lg text-base transition
+                focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2
               "
             >
               {pkg.name === 'Free Plan' ? 'Get Started Free' : 'Choose Plan'}

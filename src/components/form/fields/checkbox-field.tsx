@@ -86,7 +86,7 @@ export function CheckboxField({
             ref={registerProps.ref}
             aria-invalid={Boolean(error)}
             className={cn(
-              'h-4 w-4 rounded border-gray-300 text-[#003b95] focus:ring-[#003b95] cursor-pointer mt-0.5',
+              'h-4 w-4 rounded border-input text-primary focus:ring-ring cursor-pointer mt-0.5',
               error && 'border-red-500 focus:ring-red-500',
               inputClassName,
             )}

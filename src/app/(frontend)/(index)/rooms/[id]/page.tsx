@@ -91,13 +91,13 @@ export default function RoomSinglePage({ params }: Args) {
     return (
       <div className="mt-20 p-4 max-w-3xl mx-auto">
         <div className="mb-4">
-          <Link href="/rooms" className="text-sm text-gray-500 hover:text-[#003b95] flex items-center gap-1">
+          <Link href="/rooms" className="text-sm text-gray-500 hover:text-primary flex items-center gap-1">
             <ArrowLeft className="w-4 h-4" /> Back to Rooms Catalog
           </Link>
         </div>
 
         <Card className="p-8 md:p-12 text-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 border-blue-100 rounded-2xl shadow-sm">
-          <div className="w-16 h-16 bg-[#003b95]/10 text-[#003b95] rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <div className="w-16 h-16 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
             <Lock className="w-8 h-8" />
           </div>
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">
@@ -110,7 +110,7 @@ export default function RoomSinglePage({ params }: Args) {
           <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
             <Link
               href={`/auth?action=login&redirect_to=/rooms/${id}`}
-              className="flex items-center justify-center gap-2 bg-[#003b95] text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-800 transition text-sm shadow-sm"
+              className="flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:bg-primary/90 transition text-sm shadow-sm"
             >
               <LogIn className="w-4 h-4" /> Sign In to View Details
             </Link>
@@ -147,7 +147,7 @@ export default function RoomSinglePage({ params }: Args) {
         <p className="text-gray-500 text-sm mb-6">This property listing might have been removed or is no longer available.</p>
         <Link
           href="/rooms"
-          className="bg-[#003b95] text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-800 transition inline-block"
+          className="bg-primary text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-primary/90 transition inline-block"
         >
           Browse Other Rooms
         </Link>
@@ -179,7 +179,7 @@ export default function RoomSinglePage({ params }: Args) {
   return (
     <div className="mt-10 p-4 max-w-7xl mx-auto">
       <div className="mb-4">
-        <Link href="/rooms" className="text-sm text-gray-500 hover:text-[#003b95] flex items-center gap-1">
+        <Link href="/rooms" className="text-sm text-gray-500 hover:text-primary flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" /> Back to Rooms
         </Link>
       </div>
@@ -193,7 +193,7 @@ export default function RoomSinglePage({ params }: Args) {
           </p>
         </div>
         <div className="text-left md:text-right">
-          <p className="text-2xl font-bold text-[#003b95]">₹{room.pricePerMonth} <span className="text-sm font-normal text-gray-500">/ month</span></p>
+          <p className="text-2xl font-bold text-primary">₹{room.pricePerMonth} <span className="text-sm font-normal text-gray-500">/ month</span></p>
           <span className="text-xs bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded-full capitalize">
             {room.status || 'Active'}
           </span>
@@ -278,7 +278,7 @@ export default function RoomSinglePage({ params }: Args) {
           {room.googleMapEmbed && (
             <Card className="p-6 border rounded-xl shadow-sm mb-6">
               <h2 className="flex gap-2 text-xl font-bold text-gray-900 mb-4 items-center">
-                <MapPin className="text-[#003b95]" size={20} />
+                <MapPin className="text-primary" size={20} />
                 <span>Location on Map</span>
               </h2>
               <div className="w-full overflow-hidden rounded-xl">
@@ -318,7 +318,7 @@ export default function RoomSinglePage({ params }: Args) {
           {/* Booking Card */}
           <Card className="p-6 border rounded-xl shadow-sm sticky top-24">
             <h2 className="text-lg font-bold text-gray-900 mb-4 flex gap-2 items-center">
-              <CalendarPlus className="text-[#003b95]" size={20} />
+              <CalendarPlus className="text-primary" size={20} />
               <span>Reserve this Room</span>
             </h2>
 
@@ -349,7 +349,7 @@ export default function RoomSinglePage({ params }: Args) {
               </div>
 
               <Button
-                className="w-full bg-[#003b95] hover:bg-blue-800 text-white py-3 rounded-lg font-semibold text-sm cursor-pointer shadow"
+                className="w-full py-3 rounded-lg font-semibold text-sm cursor-pointer shadow"
                 onClick={handleAddToCart}
               >
                 Proceed to Checkout

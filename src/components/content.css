@@ -8,7 +8,7 @@
   font-weight: 700;
 }
 .payload-richtext a {
-  color: #003580;
+  color: var(--primary);
   text-decoration: underline;
 }
 .payload-richtext ul, .payload-richtext ol {

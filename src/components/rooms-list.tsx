@@ -96,7 +96,7 @@ export default function RoomsList({ showSearch = false, showPagination = false }
     return (
       <div className="py-8">
         <div className="bg-gradient-to-br from-blue-50 via-white to-indigo-50 border border-blue-100 rounded-2xl p-8 md:p-12 text-center max-w-3xl mx-auto shadow-sm">
-          <div className="w-16 h-16 bg-[#003b95]/10 text-[#003b95] rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <div className="w-16 h-16 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
             <Lock className="w-8 h-8" />
           </div>
           <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">
@@ -109,7 +109,7 @@ export default function RoomsList({ showSearch = false, showPagination = false }
           <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
             <Link
               href="/auth?action=login&redirect_to=/rooms"
-              className="flex items-center justify-center gap-2 bg-[#003b95] text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-800 transition shadow-sm text-sm"
+              className="flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-xl font-semibold hover:bg-primary/90 transition shadow-sm text-sm"
             >
               <LogIn className="w-4 h-4" /> Sign In to View Rooms
             </Link>
@@ -175,7 +175,7 @@ export default function RoomsList({ showSearch = false, showPagination = false }
               />
             </label>
 
-            <Button type="submit" className="bg-[#003b95] text-white px-6 py-2 h-10 rounded-lg w-full md:w-auto font-medium cursor-pointer hover:bg-blue-800">
+            <Button type="submit" className="px-6 py-2 h-10 rounded-lg w-full md:w-auto font-medium cursor-pointer">
               Search
             </Button>
           </div>
@@ -245,7 +245,7 @@ export default function RoomsList({ showSearch = false, showPagination = false }
                     priority={false}
                   />
                   {room.type && (
-                    <span className="absolute top-2 left-2 bg-[#003b95]/90 text-white text-[11px] font-semibold px-2 py-0.5 rounded uppercase">
+                    <span className="absolute top-2 left-2 bg-primary/90 text-primary-foreground text-[11px] font-semibold px-2 py-0.5 rounded uppercase">
                       {room.type}
                     </span>
                   )}
@@ -258,8 +258,8 @@ export default function RoomsList({ showSearch = false, showPagination = false }
                     <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                     <span className="truncate">{room.area ? `${room.area}, ${room.city}` : room.city}</span>
                   </div>
-                  <p className="text-[#003b95] mt-3 font-bold text-base">₹{room?.pricePerMonth} <span className="text-xs font-normal text-gray-500">/ month</span></p>
-                  <Button className="w-full cursor-pointer bg-[#003b95] text-white mt-3 py-2 rounded-lg hover:bg-blue-800 text-xs font-medium">
+                  <p className="text-primary mt-3 font-bold text-base">₹{room?.pricePerMonth} <span className="text-xs font-normal text-gray-500">/ month</span></p>
+                  <Button className="w-full cursor-pointer mt-3 py-2 rounded-lg text-xs font-medium">
                     View Details
                   </Button>
                 </div>

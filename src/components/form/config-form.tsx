@@ -182,7 +182,7 @@ export function ConfigForm<TValues extends FieldValues = Record<string, any>>({
               <Button
                 type="submit"
                 disabled={disabled || isFormLoading}
-                className="bg-[#003b95] text-white hover:bg-blue-800 h-10 px-6 font-medium shadow-sm transition"
+                className="h-10 px-6 font-medium shadow-sm transition"
               >
                 {isFormLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {submitText}

@@ -87,7 +87,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       <div className="mb-6 flex items-center justify-between">
         <Link
           href="/blogs"
-          className="text-xs font-semibold text-gray-500 hover:text-[#003b95] flex items-center gap-1.5 transition"
+          className="text-xs font-semibold text-gray-500 hover:text-primary flex items-center gap-1.5 transition"
         >
           <ArrowLeft className="w-4 h-4" /> Back to all articles
         </Link>
@@ -107,7 +107,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
         <div className="flex items-center gap-4 text-xs sm:text-sm text-gray-500 pb-6 border-b">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#003b95] text-white flex items-center justify-center font-bold text-xs">
+            <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
               {authorName.charAt(0)}
             </div>
             <span className="font-medium text-gray-800">{authorName}</span>
@@ -146,10 +146,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         <section className="mt-16 pt-10 border-t">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-[#003b95]" />
+              <BookOpen className="w-5 h-5 text-primary" />
               Related Articles
             </h2>
-            <Link href="/blogs" className="text-xs font-semibold text-[#003b95] hover:underline">
+            <Link href="/blogs" className="text-xs font-semibold text-primary hover:underline">
               Explore All →
             </Link>
           </div>
@@ -173,7 +173,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                       />
                     </Link>
                     <div className="p-4">
-                      <h3 className="font-bold text-gray-900 text-sm line-clamp-2 hover:text-[#003b95] transition">
+                      <h3 className="font-bold text-gray-900 text-sm line-clamp-2 hover:text-primary transition">
                         <Link href={`/blogs/${related.slug || related.id}`}>{related.title}</Link>
                       </h3>
                       {related.excerpt && (

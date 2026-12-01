@@ -94,8 +94,8 @@ export default function RelatedRooms({ room }: { room: Room }) {
                   {rm?.area && rm?.area?.length >= 32 ? rm?.area?.slice(0, 32) + '...' : rm?.area}
                 </p>
               </div>
-              <p className="text-[#003b95] mt-2 font-bold">₹{rm?.pricePerMonth}/month</p>
-              <Button className="bg-[#003b95] text-white mt-3 px-4 py-2 rounded-md">View info.</Button>
+              <p className="text-primary mt-2 font-bold">₹{rm?.pricePerMonth}/month</p>
+              <Button className="mt-3 px-4 py-2 rounded-md">View info.</Button>
             </div>
           </Link>
         </div>

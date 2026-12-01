@@ -97,7 +97,7 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
           <Card className="rounded-xl border shadow-sm overflow-hidden">
             <CardHeader className="bg-gray-50/70 border-b py-3 px-4">
               <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#003b95]" />
+                <Layers className="w-4 h-4 text-primary" />
                 Categories
               </h2>
             </CardHeader>
@@ -108,7 +108,7 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
                     href={query ? `/blogs?q=${encodeURIComponent(query)}` : '/blogs'}
                     className={`flex items-center justify-between px-3 py-2 rounded-lg transition ${
                       !categoryParam
-                        ? 'bg-[#003b95] text-white font-semibold'
+                        ? 'bg-primary text-primary-foreground font-semibold'
                         : 'text-gray-700 hover:bg-gray-100'
                     }`}
                   >
@@ -127,7 +127,7 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
                         href={href}
                         className={`flex items-center justify-between px-3 py-2 rounded-lg transition ${
                           isActive
-                            ? 'bg-[#003b95] text-white font-semibold'
+                            ? 'bg-primary text-primary-foreground font-semibold'
                             : 'text-gray-700 hover:bg-gray-100'
                         }`}
                       >
@@ -204,7 +204,7 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
               {(query || categoryParam) && (
                 <Link
                   href="/blogs"
-                  className="bg-[#003b95] text-white px-4 py-2 rounded-lg text-xs font-medium hover:bg-blue-800 transition inline-block"
+                  className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-xs font-medium hover:bg-primary/90 transition inline-block"
                 >
                   View All Articles
                 </Link>
@@ -266,7 +266,7 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
                           </span>
                         </div>
 
-                        <h2 className="text-base font-bold text-gray-900 line-clamp-2 group-hover:text-[#003b95] transition">
+                        <h2 className="text-base font-bold text-gray-900 line-clamp-2 group-hover:text-primary transition">
                           <Link href={`/blogs/${blog.slug || blog.id}`}>{blog.title}</Link>
                         </h2>
 
@@ -281,7 +281,7 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
                     <CardFooter className="p-5 pt-0">
                       <Link
                         href={`/blogs/${blog.slug || blog.id}`}
-                        className="text-xs font-semibold text-[#003b95] hover:text-blue-800 flex items-center gap-1 transition mt-auto"
+                        className="text-xs font-semibold text-primary hover:text-primary/80 flex items-center gap-1 transition mt-auto"
                       >
                         Read Article <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
@@ -313,7 +313,7 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
                     href={buildPageUrl(p)}
                     className={`w-9 h-9 flex items-center justify-center rounded-lg text-sm font-medium transition ${
                       isCurrent
-                        ? 'bg-[#003b95] text-white shadow-sm'
+                        ? 'bg-primary text-primary-foreground shadow-sm'
                         : 'border text-gray-700 hover:bg-gray-100'
                     }`}
                   >

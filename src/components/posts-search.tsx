@@ -59,7 +59,7 @@ export function PostsSearch() {
           </button>
         )}
       </div>
-      <Button type="submit" className="bg-[#003b95] text-white hover:bg-blue-800 h-10 px-5 rounded-lg text-sm font-medium shadow-sm">
+      <Button type="submit" className="h-10 px-5 rounded-lg text-sm font-medium shadow-sm">
         Search
       </Button>
     </form>

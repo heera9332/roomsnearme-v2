@@ -27,11 +27,8 @@ import { axios } from '@/lib/axios'
 
 // Theme tokens
 const colors = {
-  blue: '#003580',
-  lightBlue: '#009fe3',
   yellow: '#feba02',
   grayText: '#666666',
-  bg: '#f2f6fa',
 }
 
 type Action = 'login' | 'register' | 'forgot-password' | 'reset-password' | 'logout'
@@ -212,7 +209,7 @@ export default function AuthPage({
       <main className="mx-auto max-w-5xl px-4 py-8">
         <div className="grid md:grid-cols-2 gap-6 mt-4">
           <div className="space-y-4">
-            <h1 className="text-2xl font-semibold" style={{ color: colors.blue }}>
+            <h1 className="text-2xl font-semibold text-primary">
               {titleFor(action, role)}
             </h1>
             <p className="text-sm" style={{ color: colors.grayText }}>
@@ -728,7 +725,7 @@ function Aside() {
   return (
     <div className="space-y-4">
       <Card>
-        <h3 className="text-lg font-semibold mb-1" style={{ color: colors.blue }}>
+        <h3 className="text-lg font-semibold mb-1 text-primary">
           Role-Based Portals
         </h3>
         <ul className="space-y-2 text-sm" style={{ color: colors.grayText }}>
@@ -744,7 +741,7 @@ function Aside() {
         </ul>
       </Card>
       <Card>
-        <h3 className="text-lg font-semibold mb-1" style={{ color: colors.blue }}>
+        <h3 className="text-lg font-semibold mb-1 text-primary">
           Private Room Data
         </h3>
         <p className="text-sm" style={{ color: colors.grayText }}>
