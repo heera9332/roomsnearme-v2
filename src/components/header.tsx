@@ -4,14 +4,30 @@ import { useEffect, useState } from 'react'
 import { LogIn, LogOut, User, LayoutDashboard, Shield, ChevronDown } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/auth-store'
+import { cn } from '@/lib/utils'
+
+const NAV_ITEMS = [
+  { href: '/', label: 'Home' },
+  { href: '/rooms', label: 'Rooms' },
+  { href: '/blogs', label: 'Blogs' },
+  { href: '/about', label: 'About' },
+  { href: '/contact', label: 'Contact' },
+] as const
+
+function isNavItemActive(pathname: string | null, href: string) {
+  if (!pathname) return false
+  if (href === '/') return pathname === '/'
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false)
   const [userDropdown, setUserDropdown] = useState(false)
   const { user, isAuthenticated, fetchMe, logout } = useAuthStore()
   const router = useRouter()
+  const pathname = usePathname()
 
   useEffect(() => {
     fetchMe()
@@ -44,21 +60,24 @@ export default function Header() {
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex gap-6 md:items-center">
-          <Link href="/" className="text-gray-700 font-medium hover:text-primary transition">
-            Home
-          </Link>
-          <Link href="/rooms" className="text-gray-700 font-medium hover:text-primary transition">
-            Rooms
-          </Link>
-          <Link href="/blogs" className="text-gray-700 font-medium hover:text-primary transition">
-            Blogs
-          </Link>
-          <Link href="/about" className="text-gray-700 font-medium hover:text-primary transition">
-            About
-          </Link>
-          <Link href="/contact" className="text-gray-700 font-medium hover:text-primary transition">
-            Contact
-          </Link>
+          {NAV_ITEMS.map((item) => {
+            const active = isNavItemActive(pathname, item.href)
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'relative py-1 transition',
+                  active
+                    ? 'text-primary font-semibold after:absolute after:left-0 after:right-0 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-primary'
+                    : 'text-gray-700 font-medium hover:text-primary',
+                )}
+              >
+                {item.label}
+              </Link>
+            )
+          })}
 
           {/* User Auth Section */}
           {isAuthenticated && user ? (
@@ -125,7 +144,13 @@ export default function Header() {
                   <Link
                     href="/my-account"
                     onClick={() => setUserDropdown(false)}
-                    className="flex items-center gap-2 px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition font-medium"
+                    aria-current={isNavItemActive(pathname, '/my-account') ? 'page' : undefined}
+                    className={cn(
+                      'flex items-center gap-2 px-4 py-2.5 transition font-medium',
+                      isNavItemActive(pathname, '/my-account')
+                        ? 'bg-primary/10 text-primary'
+                        : 'text-gray-700 hover:bg-gray-50',
+                    )}
                   >
                     <User size={16} />
                     My Account
@@ -180,42 +205,26 @@ export default function Header() {
             isOpen ? 'opacity-100 max-h-[85vh] overflow-y-auto py-6' : 'opacity-0 max-h-0 overflow-hidden py-0'
           } z-50`}
         >
-          <nav className="flex flex-col items-center gap-4 px-6">
-            <Link
-              href="/"
-              onClick={() => setIsOpen(false)}
-              className="text-gray-800 font-medium hover:text-primary transition text-base py-1"
-            >
-              Home
-            </Link>
-            <Link
-              href="/rooms"
-              onClick={() => setIsOpen(false)}
-              className="text-gray-800 font-medium hover:text-primary transition text-base py-1"
-            >
-              Rooms
-            </Link>
-            <Link
-              href="/blogs"
-              onClick={() => setIsOpen(false)}
-              className="text-gray-800 font-medium hover:text-primary transition text-base py-1"
-            >
-              Blogs
-            </Link>
-            <Link
-              href="/about"
-              onClick={() => setIsOpen(false)}
-              className="text-gray-800 font-medium hover:text-primary transition text-base py-1"
-            >
-              About
-            </Link>
-            <Link
-              href="/contact"
-              onClick={() => setIsOpen(false)}
-              className="text-gray-800 font-medium hover:text-primary transition text-base py-1"
-            >
-              Contact
-            </Link>
+          <nav className="flex flex-col items-center gap-3 px-6">
+            {NAV_ITEMS.map((item) => {
+              const active = isNavItemActive(pathname, item.href)
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setIsOpen(false)}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'text-base px-4 py-1.5 rounded-full transition',
+                    active
+                      ? 'text-primary font-semibold bg-primary/10'
+                      : 'text-gray-800 font-medium hover:text-primary',
+                  )}
+                >
+                  {item.label}
+                </Link>
+              )
+            })}
 
             <div className="w-full border-t my-2" />
 
