@@ -107,13 +107,18 @@ function ThankYouPage() {
                 </div>
               )}
               <div>
+                <b>Payment Method:</b>{' '}
+                {booking.paymentMethodTitle || booking.paymentMethod || 'N/A'}
+              </div>
+              <div>
                 <b>Status:</b> {booking.status}
               </div>
               <div>
                 <b>Payment:</b> {booking.paymentStatus}
               </div>
               <div>
-                <b>Amount Paid:</b> ₹{booking.totalAmount}
+                <b>Amount {booking.paymentMethod === 'cod' ? 'Due at Check-in' : 'Total'}:</b> ₹
+                {booking.totalAmount}
               </div>
               {booking?.notes && (
                 <div>
@@ -203,13 +208,15 @@ function ThankYouPage() {
               <Home size={16} />
               Back to Home
             </Link>
-            <Link
-              href={`/checkout/payment?booking-code=${encodeURIComponent(booking.bookingCode || bookingCode || '')}`}
-              className="flex gap-2 items-center px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
-            >
-              <Coins size={16} />
-              Pay Now
-            </Link>
+            {booking.paymentMethod !== 'cod' && booking.paymentStatus !== 'paid' && (
+              <Link
+                href={`/checkout/payment?booking-code=${encodeURIComponent(booking.bookingCode || bookingCode || '')}`}
+                className="flex gap-2 items-center px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
+              >
+                <Coins size={16} />
+                Pay Now
+              </Link>
+            )}
           </div>
         </div>
       </div>

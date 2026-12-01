@@ -128,8 +128,12 @@ export interface Config {
   db: {
     defaultIDType: string;
   };
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'payment-settings': PaymentSetting;
+  };
+  globalsSelect: {
+    'payment-settings': PaymentSettingsSelect<false> | PaymentSettingsSelect<true>;
+  };
   locale: null;
   user: User & {
     collection: 'users';
@@ -637,7 +641,11 @@ export interface Transaction {
         id?: string | null;
       }[]
     | null;
-  paymentMethod?: 'upi' | null;
+  paymentMethod?: ('cod' | 'upi') | null;
+  cod?: {
+    bookingCode?: string | null;
+    referenceId?: string | null;
+  };
   upi?: {
     bookingCode?: string | null;
     referenceId?: string | null;
@@ -1734,6 +1742,12 @@ export interface TransactionsSelect<T extends boolean = true> {
         id?: T;
       };
   paymentMethod?: T;
+  cod?:
+    | T
+    | {
+        bookingCode?: T;
+        referenceId?: T;
+      };
   upi?:
     | T
     | {
@@ -1796,6 +1810,42 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * Enable or disable checkout payment methods across the platform.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payment-settings".
+ */
+export interface PaymentSetting {
+  id: string;
+  /**
+   * Allow customers to place bookings with Cash on Delivery / Pay at Property.
+   */
+  enableCOD?: boolean | null;
+  codLabel?: string | null;
+  codInstructions?: string | null;
+  /**
+   * Allow customers to pay via UPI QR / UPI ID during checkout.
+   */
+  enableUPI?: boolean | null;
+  upiId?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payment-settings_select".
+ */
+export interface PaymentSettingsSelect<T extends boolean = true> {
+  enableCOD?: T;
+  codLabel?: T;
+  codInstructions?: T;
+  enableUPI?: T;
+  upiId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

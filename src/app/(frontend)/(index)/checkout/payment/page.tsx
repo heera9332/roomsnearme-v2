@@ -10,16 +10,30 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Booking } from '@/payload-types'
 import Loader from '@/components/loader'
 
-const UPI_ID = process.env.NEXT_PUBLIC_UPI_ID || 'roomsnearme@upi'
+const DEFAULT_UPI_ID = process.env.NEXT_PUBLIC_UPI_ID || 'roomsnearme@upi'
 
 function PaymentPage() {
   const searchParams = useSearchParams()
   const bookingCode = searchParams.get('booking-code')
 
   const [booking, setBooking] = useState<Booking | null>(null)
+  const [upiId, setUpiId] = useState<string>(DEFAULT_UPI_ID)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    axios
+      .get('/api/globals/payment-settings')
+      .then((res) => {
+        if (res.data?.upiId) {
+          setUpiId(res.data.upiId)
+        }
+      })
+      .catch(() => {
+        // Keep fallback UPI ID
+      })
+  }, [])
 
   useEffect(() => {
     if (!bookingCode) {
@@ -61,7 +75,7 @@ function PaymentPage() {
 
   if (!booking) return null
 
-  const upiString = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(
+  const upiString = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
     booking.billing?.first_name || 'Customer',
   )}&am=${booking.totalAmount}&tn=Booking%20${booking.bookingCode}`
 
@@ -110,7 +124,7 @@ function PaymentPage() {
         </div>
 
         <div className="text-gray-700 text-sm mb-1 text-center">
-          <span className="font-semibold">UPI ID:</span> <span className="font-mono">{UPI_ID}</span>
+          <span className="font-semibold">UPI ID:</span> <span className="font-mono">{upiId}</span>
         </div>
 
         <div className="text-gray-500 text-xs text-center mb-3">

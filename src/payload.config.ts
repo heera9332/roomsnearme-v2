@@ -27,7 +27,8 @@ import { Categories } from '@/collections/Categories'
 import { Bookings } from '@/collections/Bookings'
 import { Rooms } from '@/collections/Rooms'
 import { Reviews } from './collections/Reviews'
-import { bookingPaymentAdapter } from '@/payments/booking-payment-adapter'
+import { PaymentSettings } from '@/globals/PaymentSettings'
+import { bookingPaymentAdapter, codPaymentAdapter } from '@/payments/booking-payment-adapter'
 import { calculateRoomLineTotal } from '@/lib/booking-pricing'
 
 import { s3Storage } from '@payloadcms/storage-s3'
@@ -87,6 +88,7 @@ export default buildConfig({
   },
 
   collections: [Users, Media, Posts, Categories, Tags, Comments, Bookings, Reviews],
+  globals: [PaymentSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
@@ -370,7 +372,7 @@ export default buildConfig({
         }),
       },
       payments: {
-        paymentMethods: [bookingPaymentAdapter()],
+        paymentMethods: [codPaymentAdapter(), bookingPaymentAdapter()],
       },
     }),
   ],

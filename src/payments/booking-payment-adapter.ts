@@ -1,5 +1,5 @@
 import type { PaymentAdapter } from '@payloadcms/plugin-ecommerce/types'
-import type { GroupField } from 'payload'
+import type { GroupField, PayloadRequest } from 'payload'
 
 type AddressLike = {
   firstName?: string | null
@@ -14,6 +14,8 @@ type AddressLike = {
   phone?: string | null
   email?: string | null
 }
+
+type PaymentMethodKey = 'upi' | 'cod'
 
 function toBookingAddress(addr?: AddressLike | null, email?: string) {
   return {
@@ -31,16 +33,45 @@ function toBookingAddress(addr?: AddressLike | null, email?: string) {
   }
 }
 
+async function assertPaymentMethodEnabled(req: PayloadRequest, method: PaymentMethodKey) {
+  const settings = await req.payload.findGlobal({
+    slug: 'payment-settings',
+    depth: 0,
+    overrideAccess: true,
+  })
+
+  if (method === 'cod') {
+    if (settings?.enableCOD === false) {
+      throw new Error('Cash on Delivery (COD) is currently disabled.')
+    }
+    return {
+      title: settings?.codLabel || 'Cash on Delivery (Pay at Property)',
+    }
+  }
+
+  if (settings?.enableUPI === false) {
+    throw new Error('UPI payment is currently disabled.')
+  }
+  return {
+    title: 'UPI Payment',
+  }
+}
+
 /**
- * Payload Ecommerce PaymentAdapter for room bookings using UPI / Pay at Property.
- * Creates standard Payload Transactions + Orders and syncs the linked Booking record.
+ * Shared Payload Ecommerce PaymentAdapter factory for room bookings.
  */
-export function bookingPaymentAdapter(): PaymentAdapter {
+function createBookingPaymentAdapter({
+  name,
+  label,
+}: {
+  name: PaymentMethodKey
+  label: string
+}): PaymentAdapter {
   const group: GroupField = {
-    name: 'upi',
+    name,
     type: 'group',
     admin: {
-      condition: (data) => data?.paymentMethod === 'upi',
+      condition: (data) => data?.paymentMethod === name,
     },
     fields: [
       {
@@ -51,16 +82,18 @@ export function bookingPaymentAdapter(): PaymentAdapter {
       {
         name: 'referenceId',
         type: 'text',
-        label: 'UPI Reference ID',
+        label: name === 'cod' ? 'Collection Note' : 'UPI Reference ID',
       },
     ],
   }
 
   return {
-    name: 'upi',
-    label: 'UPI / Pay at Property',
+    name,
+    label,
     group,
     initiatePayment: async ({ data, req, transactionsSlug }) => {
+      await assertPaymentMethodEnabled(req, name)
+
       const { payload } = req
       const { billingAddress, cart, currency, customerEmail } = data
 
@@ -100,9 +133,9 @@ export function bookingPaymentAdapter(): PaymentAdapter {
           cart: cart.id,
           currency: currency.toUpperCase() as 'INR' | 'USD',
           items: flattenedItems,
-          paymentMethod: 'upi',
+          paymentMethod: name,
           status: 'pending',
-          upi: {
+          [name]: {
             bookingCode,
           },
         },
@@ -125,6 +158,8 @@ export function bookingPaymentAdapter(): PaymentAdapter {
       req,
       transactionsSlug = 'transactions',
     }) => {
+      const { title: methodTitle } = await assertPaymentMethodEnabled(req, name)
+
       const { payload } = req
       const customerEmail = data.customerEmail || req.user?.email || ''
       const transactionID = data.transactionID as string | undefined
@@ -174,9 +209,8 @@ export function bookingPaymentAdapter(): PaymentAdapter {
         throw new Error('Vendor is missing on the selected room.')
       }
 
-      const bookingCode =
-        (transaction as { upi?: { bookingCode?: string | null } }).upi?.bookingCode ||
-        `BK-${Date.now()}`
+      const methodMeta = transaction[name]
+      const bookingCode = methodMeta?.bookingCode || `BK-${Date.now()}`
       const shippingAddress = (data.shippingAddress ||
         transaction.billingAddress) as AddressLike | undefined
       const billingAddress = (data.billingAddress ||
@@ -241,8 +275,8 @@ export function bookingPaymentAdapter(): PaymentAdapter {
           status: 'pending',
           taxAmount: 0,
           totalAmount: transaction.amount || 0,
-          paymentMethod: 'upi',
-          paymentMethodTitle: 'UPI / Pay at Property',
+          paymentMethod: name,
+          paymentMethodTitle: methodTitle,
           paymentStatus: 'unpaid',
         },
         context: { skipHooks: true },
@@ -280,7 +314,7 @@ export function bookingPaymentAdapter(): PaymentAdapter {
         data: {
           order: order.id,
           status: 'succeeded',
-          upi: {
+          [name]: {
             bookingCode,
             ...(data.referenceId ? { referenceId: String(data.referenceId) } : {}),
           },
@@ -298,4 +332,18 @@ export function bookingPaymentAdapter(): PaymentAdapter {
       }
     },
   }
+}
+
+export function bookingPaymentAdapter(): PaymentAdapter {
+  return createBookingPaymentAdapter({
+    name: 'upi',
+    label: 'UPI Payment',
+  })
+}
+
+export function codPaymentAdapter(): PaymentAdapter {
+  return createBookingPaymentAdapter({
+    name: 'cod',
+    label: 'Cash on Delivery (COD)',
+  })
 }

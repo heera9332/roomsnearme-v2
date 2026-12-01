@@ -5,17 +5,27 @@ import './page.css'
 import { useCartStore } from '@/store/cart-store'
 import { useAuthStore } from '@/store/auth-store'
 import { RoomsAuthGuard } from '@/components/rooms-auth-guard'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Banknote, QrCode } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useEffect, useState } from 'react'
 import { format } from 'date-fns'
 import Image from 'next/image'
 import { axios } from '@/lib/axios'
 import { useRouter } from 'next/navigation'
 import { calculateRoomLineTotal } from '@/lib/booking-pricing'
+
+type PaymentMethodOption = 'cod' | 'upi'
+
+interface PaymentSettingsState {
+  enableCOD: boolean
+  codLabel: string
+  codInstructions: string
+  enableUPI: boolean
+}
 
 function normalizeCountryCode(raw?: string): string {
   const val = (raw || '').trim()
@@ -66,6 +76,48 @@ export default function CheckoutPage() {
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [username, setUsername] = useState('')
+
+  // Payment method & admin settings
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettingsState>({
+    enableCOD: true,
+    codLabel: 'Cash on Delivery (Pay at Property)',
+    codInstructions: 'Pay in cash or UPI directly at the property during check-in.',
+    enableUPI: true,
+  })
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodOption | ''>('cod')
+
+  // Load enabled payment methods from Payload Global
+  useEffect(() => {
+    let active = true
+    axios
+      .get('/api/globals/payment-settings')
+      .then((res) => {
+        if (!active || !res.data) return
+        const enableCOD = res.data.enableCOD !== false
+        const enableUPI = res.data.enableUPI !== false
+        setPaymentSettings({
+          enableCOD,
+          codLabel: res.data.codLabel || 'Cash on Delivery (Pay at Property)',
+          codInstructions:
+            res.data.codInstructions ||
+            'Pay in cash or UPI directly at the property during check-in.',
+          enableUPI,
+        })
+        setPaymentMethod((prev) => {
+          if (prev === 'cod' && enableCOD) return 'cod'
+          if (prev === 'upi' && enableUPI) return 'upi'
+          if (enableCOD) return 'cod'
+          if (enableUPI) return 'upi'
+          return ''
+        })
+      })
+      .catch(() => {
+        // Keep default payment settings if global hasn't been initialized yet
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Address info
   const [billing, setBilling] = useState({ ...emptyBilling })
@@ -128,6 +180,11 @@ export default function CheckoutPage() {
       return
     }
 
+    if (!paymentMethod) {
+      setErrorMsg('No payment method is currently enabled. Please contact support.')
+      return
+    }
+
     setErrorMsg(null)
     const shippingData = shippingSame ? { ...billing } : shipping
 
@@ -178,7 +235,7 @@ export default function CheckoutPage() {
       }
 
       // 2. Initiate Payment via standard Payload Ecommerce endpoint
-      const initRes = await axios.post('/api/payments/upi/initiate', {
+      const initRes = await axios.post(`/api/payments/${paymentMethod}/initiate`, {
         cartID,
         customerEmail: billing.email || email,
         billingAddress,
@@ -191,7 +248,7 @@ export default function CheckoutPage() {
       }
 
       // 3. Confirm Order (creates Payload Order + linked Booking + finalizes Transaction & Cart)
-      const confirmRes = await axios.post('/api/payments/upi/confirm-order', {
+      const confirmRes = await axios.post(`/api/payments/${paymentMethod}/confirm-order`, {
         cartID,
         transactionID,
         customerEmail: billing.email || email,
@@ -432,13 +489,76 @@ export default function CheckoutPage() {
           </fieldset>
         )}
 
+        {/* Payment Method Selection */}
+        <fieldset className="border rounded-lg p-4 space-y-3">
+          <legend className="font-semibold px-1 text-sm">Payment Method</legend>
+
+          {!paymentSettings.enableCOD && !paymentSettings.enableUPI ? (
+            <p className="text-sm text-red-600">
+              No payment methods are currently enabled. Please check back later.
+            </p>
+          ) : (
+            <RadioGroup
+              value={paymentMethod}
+              onValueChange={(val) => setPaymentMethod(val as PaymentMethodOption)}
+              className="gap-3"
+            >
+              {paymentSettings.enableCOD && (
+                <label
+                  htmlFor="payment-cod"
+                  className={`flex items-start gap-3 rounded-lg border p-3.5 cursor-pointer transition ${
+                    paymentMethod === 'cod'
+                      ? 'border-primary bg-primary/5'
+                      : 'border-gray-200 hover:bg-gray-50'
+                  }`}
+                >
+                  <RadioGroupItem id="payment-cod" value="cod" className="mt-0.5" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 font-medium text-sm text-gray-900">
+                      <Banknote className="w-4 h-4 text-emerald-600" />
+                      <span>{paymentSettings.codLabel}</span>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">{paymentSettings.codInstructions}</p>
+                  </div>
+                </label>
+              )}
+
+              {paymentSettings.enableUPI && (
+                <label
+                  htmlFor="payment-upi"
+                  className={`flex items-start gap-3 rounded-lg border p-3.5 cursor-pointer transition ${
+                    paymentMethod === 'upi'
+                      ? 'border-primary bg-primary/5'
+                      : 'border-gray-200 hover:bg-gray-50'
+                  }`}
+                >
+                  <RadioGroupItem id="payment-upi" value="upi" className="mt-0.5" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 font-medium text-sm text-gray-900">
+                      <QrCode className="w-4 h-4 text-primary" />
+                      <span>UPI Payment (QR / UPI ID)</span>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Pay instantly via UPI after confirming your booking order.
+                    </p>
+                  </div>
+                </label>
+              )}
+            </RadioGroup>
+          )}
+        </fieldset>
+
         {errorMsg && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {errorMsg}
           </div>
         )}
 
-        <Button type="submit" className="w-full mt-4 text-lg cursor-pointer" disabled={loading || items.length === 0}>
+        <Button
+          type="submit"
+          className="w-full mt-4 text-lg cursor-pointer"
+          disabled={loading || items.length === 0 || !paymentMethod}
+        >
           {loading ? 'Confirming Booking...' : 'Place Order'}
         </Button>
       </form>
