@@ -57,6 +57,9 @@ export default async function Page({ searchParams }: Props) {
   const roleParam = parseAuthRole(sp.role)
   const redirectTo = sp.redirect_to || ''
   const token = sp.token || ''
+  const googleEnabled = Boolean(
+    process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim(),
+  )
 
   return (
     <Suspense
@@ -71,6 +74,7 @@ export default async function Page({ searchParams }: Props) {
         initialRole={roleParam}
         initialRedirectTo={redirectTo}
         initialToken={token}
+        googleEnabled={googleEnabled}
       />
     </Suspense>
   )

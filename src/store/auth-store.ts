@@ -28,6 +28,7 @@ interface AuthState {
     role?: UserRole
   }) => Promise<{ user: User; primaryRole: UserRole }>
   logout: () => Promise<void>
+  clearAuth: () => void
   updateProfile: (data: Partial<User>) => Promise<User>
   setUser: (user: User | null) => void
 
@@ -58,15 +59,38 @@ export const useAuthStore = create<AuthState>()(
         })
       },
 
+      clearAuth: () => {
+        authEpoch += 1
+        fetchMeInFlight = null
+        useAppStore.getState().clearRooms()
+        set({
+          user: null,
+          token: null,
+          isAuthenticated: false,
+          isLoading: false,
+          hasCheckedAuth: true,
+        })
+      },
+
       fetchMe: async () => {
         if (fetchMeInFlight) return fetchMeInFlight
         const epoch = authEpoch
         set({ isLoading: true })
         fetchMeInFlight = (async () => {
           try {
-            const res = await axios.get('/api/users/me')
-            const user = res.data?.user || null
-            const token = res.data?.token || null
+            const hadStoredToken = Boolean(get().token)
+            let res = await axios.get('/api/users/me')
+            let user = res.data?.user || null
+            let token = res.data?.token || null
+
+            if (!user && hadStoredToken) {
+              // Clear stale local JWT so cookie-based sessions (e.g. Google OAuth) can resolve
+              set({ token: null })
+              res = await axios.get('/api/users/me')
+              user = res.data?.user || null
+              token = res.data?.token || null
+            }
+
             if (epoch !== authEpoch) return get().user
             if (!user) {
               useAppStore.getState().clearRooms()

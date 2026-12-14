@@ -33,6 +33,7 @@ interface AuthViewProps {
   initialRole?: AuthRole
   initialRedirectTo?: string
   initialToken?: string
+  googleEnabled?: boolean
 }
 
 export function AuthView({
@@ -40,6 +41,7 @@ export function AuthView({
   initialRole = 'customer',
   initialRedirectTo = '',
   initialToken = '',
+  googleEnabled = false,
 }: AuthViewProps) {
   const searchParams = useSearchParams()
   const pathname = usePathname()
@@ -54,10 +56,17 @@ export function AuthView({
     : initialRole
   const redirectTo = searchParams.get('redirect_to') ?? initialRedirectTo
   const token = searchParams.get('token') ?? initialToken
+  const googleError = searchParams.get('google_error')
 
   const [loading, setLoading] = React.useState(false)
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null)
+  const [errorMsg, setErrorMsg] = React.useState<string | null>(googleError)
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (googleError) {
+      setErrorMsg(googleError)
+    }
+  }, [googleError])
 
   const { title, subtitle } = getAuthCopy(action, role)
 
@@ -65,6 +74,7 @@ export function AuthView({
     setErrorMsg(null)
     setSuccessMsg(null)
     const params = new URLSearchParams(searchParams.toString())
+    params.delete('google_error')
     if (next.action) params.set('action', next.action)
     if (next.role) params.set('role', next.role)
     if (next.action === 'login') params.delete('role')
@@ -153,7 +163,12 @@ export function AuthView({
               />
 
               {action === 'login' && (
-                <LoginForm onSubmit={handleLogin} loading={loading} redirectTo={redirectTo} />
+                <LoginForm
+                  onSubmit={handleLogin}
+                  loading={loading}
+                  redirectTo={redirectTo}
+                  googleEnabled={googleEnabled}
+                />
               )}
 
               {action === 'register' && (
@@ -163,6 +178,7 @@ export function AuthView({
                   onSubmit={handleRegister}
                   loading={loading}
                   redirectTo={redirectTo}
+                  googleEnabled={googleEnabled}
                 />
               )}
 

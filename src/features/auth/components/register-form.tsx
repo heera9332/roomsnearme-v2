@@ -19,6 +19,7 @@ import { registerSchema, type RegisterValues } from '../schemas'
 import type { AuthRole } from '../types'
 import { buildAuthHref } from '../utils'
 import { RoleSelector } from './auth-tabs'
+import { GoogleAuthButton } from './google-auth-button'
 
 interface RegisterFormProps {
   role: AuthRole
@@ -26,6 +27,7 @@ interface RegisterFormProps {
   onSubmit: (values: RegisterValues) => Promise<void>
   loading: boolean
   redirectTo?: string
+  googleEnabled?: boolean
 }
 
 export function RegisterForm({
@@ -34,6 +36,7 @@ export function RegisterForm({
   onSubmit,
   loading,
   redirectTo,
+  googleEnabled = false,
 }: RegisterFormProps) {
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -125,6 +128,22 @@ export function RegisterForm({
           </Button>
         </form>
       </Form>
+
+      {googleEnabled && (
+        <div className="space-y-4">
+          <div className="relative flex items-center">
+            <Separator className="flex-1" />
+            <span className="px-3 text-xs uppercase text-muted-foreground">or</span>
+            <Separator className="flex-1" />
+          </div>
+          <GoogleAuthButton
+            mode="register"
+            role={role}
+            redirectTo={redirectTo}
+            disabled={loading}
+          />
+        </div>
+      )}
 
       <Separator className="my-2" />
 

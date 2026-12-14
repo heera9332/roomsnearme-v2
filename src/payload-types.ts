@@ -202,6 +202,8 @@ export interface User {
   bio?: string | null;
   website?: string | null;
   avatarUrl?: string | null;
+  googleId?: string | null;
+  authProvider?: ('local' | 'google') | null;
   savedRooms?: (string | Room)[] | null;
   /**
    * Used for vendor payouts and settlements
@@ -1127,6 +1129,8 @@ export interface UsersSelect<T extends boolean = true> {
   bio?: T;
   website?: T;
   avatarUrl?: T;
+  googleId?: T;
+  authProvider?: T;
   savedRooms?: T;
   upi?: T;
   billing?:

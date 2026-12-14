@@ -1,4 +1,4 @@
-import { isAdmin } from '@/access'
+import { adminOnlyFieldAccess, isAdmin } from '@/access'
 import type { CollectionConfig } from 'payload'
 
 export const Users: CollectionConfig = {
@@ -101,6 +101,38 @@ export const Users: CollectionConfig = {
       name: 'avatarUrl',
       label: 'Avatar URL',
       type: 'text',
+    },
+    {
+      name: 'googleId',
+      label: 'Google Account ID',
+      type: 'text',
+      index: true,
+      access: {
+        create: adminOnlyFieldAccess,
+        update: adminOnlyFieldAccess,
+      },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'authProvider',
+      label: 'Auth Provider',
+      type: 'select',
+      defaultValue: 'local',
+      options: [
+        { label: 'Email / Password', value: 'local' },
+        { label: 'Google OAuth', value: 'google' },
+      ],
+      access: {
+        create: adminOnlyFieldAccess,
+        update: adminOnlyFieldAccess,
+      },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
     },
     {
       name: 'savedRooms',

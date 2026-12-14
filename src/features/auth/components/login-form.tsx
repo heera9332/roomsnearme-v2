@@ -17,14 +17,21 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { loginSchema, type LoginValues } from '../schemas'
 import { buildAuthHref } from '../utils'
+import { GoogleAuthButton } from './google-auth-button'
 
 interface LoginFormProps {
   onSubmit: (values: LoginValues) => Promise<void>
   loading: boolean
   redirectTo?: string
+  googleEnabled?: boolean
 }
 
-export function LoginForm({ onSubmit, loading, redirectTo }: LoginFormProps) {
+export function LoginForm({
+  onSubmit,
+  loading,
+  redirectTo,
+  googleEnabled = false,
+}: LoginFormProps) {
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { identifier: '', password: '' },
@@ -75,6 +82,17 @@ export function LoginForm({ onSubmit, loading, redirectTo }: LoginFormProps) {
           </Button>
         </form>
       </Form>
+
+      {googleEnabled && (
+        <div className="mt-4 space-y-4">
+          <div className="relative flex items-center">
+            <Separator className="flex-1" />
+            <span className="px-3 text-xs uppercase text-muted-foreground">or</span>
+            <Separator className="flex-1" />
+          </div>
+          <GoogleAuthButton mode="login" redirectTo={redirectTo} disabled={loading} />
+        </div>
+      )}
 
       <Separator className="my-4" />
 
