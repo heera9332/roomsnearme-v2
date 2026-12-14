@@ -12,11 +12,13 @@ const ROLE_DEFAULT_ROUTES: Record<UserRole, string> = {
  * values while falling back to the user's role-specific workspace.
  */
 export function getPostAuthRoute(primaryRole: UserRole, redirectTo?: string): string {
+  const isAdminTarget = redirectTo === '/admin' || Boolean(redirectTo?.startsWith('/admin/'))
   if (
     redirectTo &&
     redirectTo.startsWith('/') &&
     !redirectTo.startsWith('//') &&
-    !redirectTo.startsWith('/auth')
+    !redirectTo.startsWith('/auth') &&
+    !(primaryRole !== 'admin' && isAdminTarget)
   ) {
     return redirectTo
   }

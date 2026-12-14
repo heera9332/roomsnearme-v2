@@ -80,7 +80,7 @@ type VendorTab = 'overview' | 'rooms' | 'add-room' | 'bookings' | 'payout'
 
 export default function VendorDashboardPage() {
   const router = useRouter()
-  const { user, isAuthenticated, isLoading: authLoading, fetchMe, logout, updateProfile } = useAuthStore()
+  const { user, isAuthenticated, isLoading: authLoading, hasCheckedAuth, fetchMe, logout, updateProfile } = useAuthStore()
 
   const [tab, setTab] = useState<VendorTab>('overview')
   const [rooms, setRooms] = useState<Room[]>([])
@@ -163,11 +163,11 @@ export default function VendorDashboardPage() {
   }
 
   useEffect(() => {
-    if (user && isVendorOrAdmin) {
+    if (hasCheckedAuth && isAuthenticated && user && isVendorOrAdmin) {
       loadVendorRooms()
       loadVendorBookings()
     }
-  }, [user, isVendorOrAdmin])
+  }, [user, isVendorOrAdmin, hasCheckedAuth, isAuthenticated])
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -262,7 +262,7 @@ export default function VendorDashboardPage() {
     router.push('/auth?action=login')
   }
 
-  if (authLoading) {
+  if (!hasCheckedAuth || (authLoading && !isAuthenticated)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -456,6 +456,7 @@ export default function VendorDashboardPage() {
                   <div className="border-t my-1 hidden md:block" />
                   <Link
                     href="/admin"
+                    prefetch={false}
                     className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-purple-700 hover:bg-purple-50 transition text-left"
                   >
                     <ExternalLink className="w-4 h-4" />

@@ -2,6 +2,7 @@ import '../globals.css'
 import type { Metadata } from 'next'
 import Header from '@/components/header'
 import Footer from '@/components/footer'
+import { AuthSync } from '@/components/auth-sync'
 import { CookieBanner } from '@/components/cookie-banner'
 import { FloatingWhatsApp } from '@/components/floating-whatsapp'
 import { Lexend } from 'next/font/google'
@@ -88,6 +89,7 @@ export default function RootLayout({ children }: RootArgs) {
   return (
     <html lang="en" className={lexend.variable}>
       <body className="font-sans antialiased">
+        <AuthSync />
         <Header />
         <div className="mt-[72px]">{children}</div>
         <Footer />

@@ -37,7 +37,7 @@ function MyAccountContent() {
   const searchParams = useSearchParams()
   const activeTabParam = (searchParams.get('tab') as TabType) || 'dashboard'
 
-  const { user, isAuthenticated, isLoading: authLoading, fetchMe, logout, updateProfile } = useAuthStore()
+  const { user, isAuthenticated, isLoading: authLoading, hasCheckedAuth, fetchMe, logout, updateProfile } = useAuthStore()
 
   const [activeTab, setActiveTab] = useState<TabType>(activeTabParam)
   const [bookings, setBookings] = useState<Booking[]>([])
@@ -130,12 +130,13 @@ function MyAccountContent() {
   }
 
   useEffect(() => {
+    if (!hasCheckedAuth || !isAuthenticated || !user?.id) return
     if (activeTab === 'bookings') {
       loadBookings()
     } else if (activeTab === 'saved') {
       loadSavedRooms()
     }
-  }, [activeTab, user])
+  }, [activeTab, user, hasCheckedAuth, isAuthenticated])
 
   const handleSaveAccount = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -210,7 +211,7 @@ function MyAccountContent() {
     router.push('/auth?action=login')
   }
 
-  if (authLoading) {
+  if (!hasCheckedAuth || (authLoading && !isAuthenticated)) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />

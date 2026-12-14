@@ -6,18 +6,46 @@ import { useAppStore } from './app-store'
 
 export type UserRole = 'admin' | 'vendor' | 'customer'
 
+export const AUTH_SYNC_CHANNEL = 'rooms-auth-sync'
+export const AUTH_SYNC_STORAGE_KEY = 'rooms-auth-sync-ts'
+
+export function resolvePrimaryRole(user?: User | null): UserRole {
+  const roles = Array.isArray(user?.roles)
+    ? user.roles.map((r) => String(r).toLowerCase())
+    : []
+  if (roles.includes('admin')) return 'admin'
+  if (roles.includes('vendor')) return 'vendor'
+  return 'customer'
+}
+
+function broadcastAuthChange(type: 'sync' | 'logout', userId?: string | null) {
+  if (typeof window === 'undefined') return
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const channel = new BroadcastChannel(AUTH_SYNC_CHANNEL)
+      channel.postMessage({ type, userId: userId ?? null, ts: Date.now() })
+      channel.close()
+    }
+  } catch {
+    // Ignore BroadcastChannel errors
+  }
+  try {
+    localStorage.setItem(AUTH_SYNC_STORAGE_KEY, String(Date.now()))
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 interface AuthState {
   user: User | null
-  token: string | null
   isAuthenticated: boolean
   isLoading: boolean
   hasCheckedAuth: boolean
 
   // Actions
-  fetchMe: () => Promise<User | null>
+  fetchMe: (options?: { silent?: boolean }) => Promise<User | null>
   login: (params: { identifier: string; password: string }) => Promise<{
     user: User
-    token?: string
     primaryRole: UserRole
   }>
   register: (params: {
@@ -46,7 +74,6 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
       user: null,
-      token: null,
       isAuthenticated: false,
       isLoading: false,
       hasCheckedAuth: false,
@@ -65,50 +92,47 @@ export const useAuthStore = create<AuthState>()(
         useAppStore.getState().clearRooms()
         set({
           user: null,
-          token: null,
           isAuthenticated: false,
           isLoading: false,
           hasCheckedAuth: true,
         })
+        broadcastAuthChange('logout', null)
       },
 
-      fetchMe: async () => {
+      fetchMe: async (options) => {
         if (fetchMeInFlight) return fetchMeInFlight
         const epoch = authEpoch
-        set({ isLoading: true })
+        const silent = options?.silent ?? get().hasCheckedAuth
+        if (!silent) {
+          set({ isLoading: true })
+        }
         fetchMeInFlight = (async () => {
           try {
-            const hadStoredToken = Boolean(get().token)
-            let res = await axios.get('/api/users/me')
-            let user = res.data?.user || null
-            let token = res.data?.token || null
-
-            if (!user && hadStoredToken) {
-              // Clear stale local JWT so cookie-based sessions (e.g. Google OAuth) can resolve
-              set({ token: null })
-              res = await axios.get('/api/users/me')
-              user = res.data?.user || null
-              token = res.data?.token || null
-            }
+            // Rely strictly on the HTTP-only Payload session cookie so frontend and /admin stay in sync
+            const res = await axios.get('/api/users/me', {
+              headers: { 'Cache-Control': 'no-cache' },
+            })
+            const nextUser: User | null = res.data?.user || null
 
             if (epoch !== authEpoch) return get().user
-            if (!user) {
+
+            const prevUser = get().user
+            if (!nextUser || (prevUser?.id && nextUser.id !== prevUser.id)) {
               useAppStore.getState().clearRooms()
             }
+
             set({
-              user,
-              token,
-              isAuthenticated: Boolean(user),
+              user: nextUser,
+              isAuthenticated: Boolean(nextUser),
               isLoading: false,
               hasCheckedAuth: true,
             })
-            return user
+            return nextUser
           } catch {
             if (epoch !== authEpoch) return get().user
             useAppStore.getState().clearRooms()
             set({
               user: null,
-              token: null,
               isAuthenticated: false,
               isLoading: false,
               hasCheckedAuth: true,
@@ -134,25 +158,23 @@ export const useAuthStore = create<AuthState>()(
 
           const res = await axios.post('/api/users/login', body)
           const user: User = res.data?.user || res.data?.doc
-          const token: string = res.data?.token
+          const prevUser = get().user
 
+          if (prevUser?.id && user?.id && prevUser.id !== user.id) {
+            useAppStore.getState().clearRooms()
+          }
+
+          authEpoch += 1
           set({
             user,
-            token,
             isAuthenticated: true,
             isLoading: false,
             hasCheckedAuth: true,
           })
+          broadcastAuthChange('sync', user?.id)
 
-          const roles: string[] = (user?.roles as string[]) || []
-          let primaryRole: UserRole = 'customer'
-          if (roles.includes('admin')) {
-            primaryRole = 'admin'
-          } else if (roles.includes('vendor')) {
-            primaryRole = 'vendor'
-          }
-
-          return { user, token, primaryRole }
+          const primaryRole = resolvePrimaryRole(user)
+          return { user, primaryRole }
         } catch (error: any) {
           set({ isLoading: false })
           const message =
@@ -179,22 +201,23 @@ export const useAuthStore = create<AuthState>()(
 
           const createdUser: User = res.data?.doc || res.data?.user
 
-          // 2. Automatically log them in
+          // 2. Automatically log them in (sets HTTP-only payload-token cookie)
           const loginRes = await axios.post('/api/users/login', {
             email: email.trim().toLowerCase(),
             password,
           })
 
           const loggedInUser: User = loginRes.data?.user || createdUser
-          const token: string = loginRes.data?.token
 
+          authEpoch += 1
+          useAppStore.getState().clearRooms()
           set({
             user: loggedInUser,
-            token,
             isAuthenticated: true,
             isLoading: false,
             hasCheckedAuth: true,
           })
+          broadcastAuthChange('sync', loggedInUser?.id)
 
           const primaryRole: UserRole = role
           return { user: loggedInUser, primaryRole }
@@ -217,14 +240,15 @@ export const useAuthStore = create<AuthState>()(
         } catch {
           // ignore error on logout
         } finally {
+          authEpoch += 1
           useAppStore.getState().clearRooms()
           set({
             user: null,
-            token: null,
             isAuthenticated: false,
             isLoading: false,
             hasCheckedAuth: true,
           })
+          broadcastAuthChange('logout', null)
         }
       },
 
@@ -240,6 +264,7 @@ export const useAuthStore = create<AuthState>()(
             user: updatedUser,
             isLoading: false,
           })
+          broadcastAuthChange('sync', updatedUser?.id)
           return updatedUser
         } catch (error: any) {
           set({ isLoading: false })
@@ -256,26 +281,19 @@ export const useAuthStore = create<AuthState>()(
         return roles.some((r) => String(r).toLowerCase() === role.toLowerCase())
       },
 
-      isAdmin: () => {
-        const roles = (get().user?.roles as string[]) || []
-        return roles.includes('admin')
-      },
+      isAdmin: () => get().hasRole('admin'),
 
-      isVendor: () => {
-        const roles = (get().user?.roles as string[]) || []
-        return roles.includes('vendor')
-      },
+      isVendor: () => get().hasRole('vendor'),
 
       isCustomer: () => {
         const roles = (get().user?.roles as string[]) || []
-        return roles.includes('customer') || roles.length === 0
+        return get().hasRole('customer') || roles.length === 0
       },
     }),
     {
       name: 'rooms-auth-storage',
       partialize: (state) => ({
         user: state.user,
-        token: state.token,
         isAuthenticated: state.isAuthenticated,
       }),
     },

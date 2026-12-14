@@ -1,10 +1,13 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { Loader2 } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { useAuthStore } from '@/store/auth-store'
+import { resolvePrimaryRole, useAuthStore } from '@/store/auth-store'
 import { axios } from '@/lib/axios'
 import {
   getAuthCopy,
@@ -46,7 +49,9 @@ export function AuthView({
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const router = useRouter()
-  const { login, register, logout } = useAuthStore()
+  const { user, isAuthenticated, hasCheckedAuth, fetchMe, login, register, logout } =
+    useAuthStore()
+  const isRedirectingAuthRef = React.useRef(false)
 
   const action = searchParams.get('action')
     ? parseAuthAction(searchParams.get('action'))
@@ -62,11 +67,46 @@ export function AuthView({
   const [errorMsg, setErrorMsg] = React.useState<string | null>(googleError)
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null)
 
+  const navigateToDestination = React.useCallback(
+    (destination: string, replace = false) => {
+      // /admin lives in the (payload) root layout; use full document navigation
+      // so the server receives the fresh payload-token cookie without stale router cache.
+      if (destination === '/admin' || destination.startsWith('/admin/')) {
+        window.location.assign(destination)
+        return
+      }
+      if (replace) {
+        router.replace(destination)
+      } else {
+        router.push(destination)
+      }
+    },
+    [router],
+  )
+
+  React.useEffect(() => {
+    void fetchMe()
+  }, [fetchMe])
+
   React.useEffect(() => {
     if (googleError) {
       setErrorMsg(googleError)
     }
   }, [googleError])
+
+  React.useEffect(() => {
+    if (
+      action === 'login' &&
+      hasCheckedAuth &&
+      isAuthenticated &&
+      user &&
+      !isRedirectingAuthRef.current
+    ) {
+      const primaryRole = resolvePrimaryRole(user)
+      const destination = getPostAuthRoute(primaryRole, redirectTo)
+      navigateToDestination(destination, true)
+    }
+  }, [action, hasCheckedAuth, isAuthenticated, user, redirectTo, navigateToDestination])
 
   const { title, subtitle } = getAuthCopy(action, role)
 
@@ -88,6 +128,7 @@ export function AuthView({
     try {
       await task()
     } catch (error) {
+      isRedirectingAuthRef.current = false
       setErrorMsg(getErrorMessage(error, fallbackError))
     } finally {
       setLoading(false)
@@ -96,18 +137,20 @@ export function AuthView({
 
   const handleLogin = (values: LoginValues) =>
     runAuthTask(async () => {
+      isRedirectingAuthRef.current = true
       const { primaryRole } = await login(values)
       setSuccessMsg('Logged in successfully!')
-      router.push(getPostAuthRoute(primaryRole, redirectTo))
+      navigateToDestination(getPostAuthRoute(primaryRole, redirectTo))
     }, 'Login failed. Please check credentials.')
 
   const handleRegister = (values: RegisterValues) =>
     runAuthTask(async () => {
+      isRedirectingAuthRef.current = true
       const { primaryRole } = await register({ ...values, role })
       setSuccessMsg(
         role === 'vendor' ? 'Vendor account created!' : 'Customer account created!',
       )
-      router.push(getPostAuthRoute(primaryRole, redirectTo))
+      navigateToDestination(getPostAuthRoute(primaryRole, redirectTo))
     }, 'Registration failed.')
 
   const handleForgot = (values: ForgotPasswordValues) =>
@@ -132,6 +175,20 @@ export function AuthView({
       router.replace('/auth?action=login')
     }, 'Failed to sign out.')
 
+  if (action === 'login' && hasCheckedAuth && isAuthenticated && user) {
+    return (
+      <main className="mx-auto max-w-5xl px-4 py-16 flex flex-col items-center justify-center gap-3 text-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground">
+          Signed in as {user.name || user.email}. Redirecting...
+        </p>
+      </main>
+    )
+  }
+
+  const currentPortalHref =
+    isAuthenticated && user ? getPostAuthRoute(resolvePrimaryRole(user)) : '/my-account'
+
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 md:py-12">
       <div className="grid md:grid-cols-2 gap-8 items-start">
@@ -140,6 +197,38 @@ export function AuthView({
             <h1 className="text-2xl font-bold text-primary mb-1">{title}</h1>
             <p className="text-sm text-muted-foreground">{subtitle}</p>
           </div>
+
+          {action === 'register' && hasCheckedAuth && isAuthenticated && user && (
+            <Alert>
+              <AlertTitle>Already signed in</AlertTitle>
+              <AlertDescription className="space-y-3">
+                <p>
+                  You are currently signed in as{' '}
+                  <span className="font-medium text-foreground">{user.name || user.email}</span>.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild size="sm">
+                    <Link
+                      href={currentPortalHref}
+                      prefetch={currentPortalHref.startsWith('/admin') ? false : undefined}
+                    >
+                      {currentPortalHref.startsWith('/admin')
+                        ? 'Go to Admin Panel'
+                        : 'Go to My Portal'}
+                    </Link>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => updateParams({ action: 'logout' })}
+                  >
+                    Sign Out
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
 
           {errorMsg && (
             <Alert variant="destructive">

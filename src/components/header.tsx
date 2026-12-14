@@ -122,6 +122,7 @@ export default function Header() {
                   {isAdmin && (
                     <Link
                       href="/admin"
+                      prefetch={false}
                       onClick={() => setUserDropdown(false)}
                       className="flex items-center gap-2 px-4 py-2.5 text-purple-700 hover:bg-purple-50 transition font-medium"
                     >
@@ -185,7 +186,8 @@ export default function Header() {
         <div className="md:hidden flex items-center gap-2">
           {isAuthenticated && user && (
             <Link
-              href={isVendor ? '/dashboard' : '/my-account'}
+              href={isAdmin ? '/admin' : isVendor ? '/dashboard' : '/my-account'}
+              prefetch={isAdmin ? false : undefined}
               className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold uppercase"
             >
               {user.name?.charAt(0) || user.email?.charAt(0) || 'U'}
@@ -238,6 +240,7 @@ export default function Header() {
                 {isAdmin && (
                   <Link
                     href="/admin"
+                    prefetch={false}
                     onClick={() => setIsOpen(false)}
                     className="flex justify-center items-center gap-2 w-full bg-purple-50 text-purple-700 py-2.5 rounded-md font-medium text-sm"
                   >
