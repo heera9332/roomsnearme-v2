@@ -28,6 +28,7 @@ import { Separator } from '@/components/ui/separator'
 import { Card } from '@/components/ui/card'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Textarea } from '@/components/ui/textarea'
+import { GoogleConnectionCard } from '@/features/auth/components/google-connection-card'
 import type { Booking, Room } from '@/payload-types'
 
 type TabType = 'dashboard' | 'bookings' | 'saved' | 'addresses' | 'account'
@@ -774,78 +775,85 @@ function MyAccountContent() {
 
           {/* ========== TAB: ACCOUNT DETAILS ========== */}
           {activeTab === 'account' && (
-            <Card className="p-6 shadow-sm border">
-              <h2 className="text-xl font-bold text-gray-900 mb-2">Account Details</h2>
-              <p className="text-sm text-gray-500 mb-6">Manage your profile details and change your password.</p>
+            <div className="space-y-6">
+              <GoogleConnectionCard
+                redirectTo="/my-account?tab=account"
+                onMessage={setMsg}
+              />
 
-              <form onSubmit={handleSaveAccount} className="space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="name">Full Name</Label>
-                    <Input
-                      id="name"
-                      value={accountForm.name}
-                      onChange={(e) => setAccountForm({ ...accountForm, name: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="phone">Phone Number</Label>
-                    <Input
-                      id="phone"
-                      value={accountForm.phone}
-                      onChange={(e) => setAccountForm({ ...accountForm, phone: e.target.value })}
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="email">Email Address</Label>
-                    <Input id="email" value={accountForm.email} disabled className="bg-gray-50 text-gray-500" />
-                    <p className="text-[11px] text-gray-400 mt-1">Email cannot be changed directly.</p>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="bio">Bio / Notes</Label>
-                    <Textarea
-                      id="bio"
-                      value={accountForm.bio}
-                      onChange={(e) => setAccountForm({ ...accountForm, bio: e.target.value })}
-                      placeholder="Brief note about yourself"
-                    />
-                  </div>
-                </div>
+              <Card className="p-6 shadow-sm border">
+                <h2 className="text-xl font-bold text-gray-900 mb-2">Account Details</h2>
+                <p className="text-sm text-gray-500 mb-6">Manage your profile details and change your password.</p>
 
-                <Separator />
-
-                <div>
-                  <h3 className="font-semibold text-gray-900 text-base mb-3">Password Change</h3>
+                <form onSubmit={handleSaveAccount} className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="newPassword">New Password (leave blank to leave unchanged)</Label>
+                      <Label htmlFor="name">Full Name</Label>
                       <Input
-                        id="newPassword"
-                        type="password"
-                        placeholder="••••••••"
-                        value={accountForm.newPassword}
-                        onChange={(e) => setAccountForm({ ...accountForm, newPassword: e.target.value })}
+                        id="name"
+                        value={accountForm.name}
+                        onChange={(e) => setAccountForm({ ...accountForm, name: e.target.value })}
+                        required
                       />
                     </div>
                     <div>
-                      <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                      <Label htmlFor="phone">Phone Number</Label>
                       <Input
-                        id="confirmPassword"
-                        type="password"
-                        placeholder="••••••••"
-                        value={accountForm.confirmPassword}
-                        onChange={(e) => setAccountForm({ ...accountForm, confirmPassword: e.target.value })}
+                        id="phone"
+                        value={accountForm.phone}
+                        onChange={(e) => setAccountForm({ ...accountForm, phone: e.target.value })}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Label htmlFor="email">Email Address</Label>
+                      <Input id="email" value={accountForm.email} disabled className="bg-gray-50 text-gray-500" />
+                      <p className="text-[11px] text-gray-400 mt-1">Email cannot be changed directly.</p>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Label htmlFor="bio">Bio / Notes</Label>
+                      <Textarea
+                        id="bio"
+                        value={accountForm.bio}
+                        onChange={(e) => setAccountForm({ ...accountForm, bio: e.target.value })}
+                        placeholder="Brief note about yourself"
                       />
                     </div>
                   </div>
-                </div>
 
-                <Button type="submit" disabled={saving}>
-                  {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Save Changes'}
-                </Button>
-              </form>
-            </Card>
+                  <Separator />
+
+                  <div>
+                    <h3 className="font-semibold text-gray-900 text-base mb-3">Password Change</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="newPassword">New Password (leave blank to leave unchanged)</Label>
+                        <Input
+                          id="newPassword"
+                          type="password"
+                          placeholder="••••••••"
+                          value={accountForm.newPassword}
+                          onChange={(e) => setAccountForm({ ...accountForm, newPassword: e.target.value })}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                        <Input
+                          id="confirmPassword"
+                          type="password"
+                          placeholder="••••••••"
+                          value={accountForm.confirmPassword}
+                          onChange={(e) => setAccountForm({ ...accountForm, confirmPassword: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <Button type="submit" disabled={saving}>
+                    {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Save Changes'}
+                  </Button>
+                </form>
+              </Card>
+            </div>
           )}
         </main>
       </div>

@@ -9,13 +9,21 @@ import { parseAuthAction, parseAuthRole, type AuthAction, type AuthRole } from '
 export const GOOGLE_OAUTH_STATE_COOKIE = 'rnm_google_oauth_state'
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000
 
+export type GoogleOAuthAction = AuthAction | 'connect'
+
 export interface GoogleOAuthStatePayload {
   state: string
   codeVerifier: string
-  action: AuthAction
+  action: GoogleOAuthAction
   role: AuthRole
   redirectTo: string
+  connectUserId?: string
   exp: number
+}
+
+export function parseGoogleOAuthAction(value?: string | null): GoogleOAuthAction {
+  if (value === 'connect') return 'connect'
+  return parseAuthAction(value)
 }
 
 export interface GoogleUserProfile {
@@ -134,9 +142,13 @@ export function verifyOAuthStateCookie(
 
     return {
       ...parsed,
-      action: parseAuthAction(parsed.action),
+      action: parseGoogleOAuthAction(parsed.action),
       role: parseAuthRole(parsed.role),
       redirectTo: sanitizeRedirectTo(parsed.redirectTo),
+      connectUserId:
+        typeof parsed.connectUserId === 'string' && parsed.connectUserId.trim()
+          ? parsed.connectUserId.trim()
+          : undefined,
     }
   } catch {
     return null
@@ -278,9 +290,12 @@ export async function findOrCreateGoogleUser({
       throw new Error('Your account is temporarily locked. Please try again later.')
     }
 
-    const updateData: Partial<User> = {}
+    const updateData: Record<string, unknown> = {}
     if (!existingUser.googleId) {
       updateData.googleId = profile.sub
+    }
+    if (existingUser.googleEmail !== profile.email) {
+      updateData.googleEmail = profile.email
     }
     if (!existingUser.avatarUrl && profile.picture) {
       updateData.avatarUrl = profile.picture
@@ -314,9 +329,150 @@ export async function findOrCreateGoogleUser({
       password: randomPassword,
       roles: [requestedRole],
       googleId: profile.sub,
+      googleEmail: profile.email,
       authProvider: 'google',
+      hasPassword: false,
       ...(profile.picture ? { avatarUrl: profile.picture } : {}),
     },
+    context: { isGoogleAutoPassword: true },
+    depth: 0,
+    overrideAccess: true,
+  })
+}
+
+export function userHasKnownPassword(user: Partial<User> | null | undefined): boolean {
+  if (!user) return false
+  if (user.hasPassword === true) return true
+  if (user.hasPassword === false) return false
+  return user.authProvider !== 'google'
+}
+
+export async function linkGoogleAccountToUser({
+  payload,
+  userId,
+  profile,
+}: {
+  payload: Payload
+  userId: string
+  profile: GoogleUserProfile
+}): Promise<User> {
+  const existingUser = await payload.findByID({
+    collection: 'users',
+    id: userId,
+    depth: 0,
+    overrideAccess: true,
+  })
+
+  if (!existingUser) {
+    throw new Error('Account not found.')
+  }
+
+  const conflict = await payload.find({
+    collection: 'users',
+    where: {
+      and: [
+        { googleId: { equals: profile.sub } },
+        { id: { not_equals: existingUser.id } },
+      ],
+    },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+
+  if (conflict.docs.length > 0) {
+    throw new Error('This Google account is already connected to another user.')
+  }
+
+  const updateData: Record<string, unknown> = {
+    googleId: profile.sub,
+    googleEmail: profile.email,
+  }
+  if (!existingUser.avatarUrl && profile.picture) {
+    updateData.avatarUrl = profile.picture
+  }
+  if (!existingUser.name && profile.name) {
+    updateData.name = profile.name
+  }
+
+  return payload.update({
+    collection: 'users',
+    id: existingUser.id,
+    data: updateData,
+    depth: 0,
+    overrideAccess: true,
+  })
+}
+
+export class DisconnectPasswordRequiredError extends Error {
+  code = 'PASSWORD_REQUIRED'
+  constructor(message = 'Set a local password before disconnecting Google so you do not lose access.') {
+    super(message)
+  }
+}
+
+export async function disconnectGoogleAccountFromUser({
+  payload,
+  targetUserId,
+  actingUser,
+  newPassword,
+}: {
+  payload: Payload
+  targetUserId: string
+  actingUser: User
+  newPassword?: string
+}): Promise<User> {
+  const isSelf = String(actingUser.id) === String(targetUserId)
+  const roles = Array.isArray(actingUser.roles) ? actingUser.roles.map(String) : []
+  const isAdminUser = roles.includes('admin')
+
+  if (!isSelf && !isAdminUser) {
+    throw new Error('You do not have permission to disconnect this account.')
+  }
+
+  const targetUser = await payload.findByID({
+    collection: 'users',
+    id: targetUserId,
+    depth: 0,
+    overrideAccess: true,
+  })
+
+  if (!targetUser) {
+    throw new Error('User not found.')
+  }
+
+  if (!targetUser.googleId) {
+    throw new Error('No Google account is currently connected.')
+  }
+
+  const hasPassword = userHasKnownPassword(targetUser)
+  const trimmedPassword = newPassword?.trim()
+
+  if (isSelf && !hasPassword && !trimmedPassword) {
+    throw new DisconnectPasswordRequiredError()
+  }
+
+  if (trimmedPassword && trimmedPassword.length < 6) {
+    throw new Error('Password must be at least 6 characters.')
+  }
+
+  const updateData: Record<string, unknown> = {
+    googleId: null,
+    googleEmail: null,
+  }
+
+  if (trimmedPassword) {
+    updateData.password = trimmedPassword
+    updateData.hasPassword = true
+    updateData.authProvider = 'local'
+  } else if (hasPassword && targetUser.authProvider === 'google') {
+    updateData.authProvider = 'local'
+  }
+
+  return payload.update({
+    collection: 'users',
+    id: targetUser.id,
+    data: updateData,
     depth: 0,
     overrideAccess: true,
   })
@@ -414,10 +570,24 @@ export function buildAuthErrorRedirectUrl({
 }: {
   baseUrl: string
   message: string
-  action?: AuthAction
+  action?: GoogleOAuthAction
   role?: AuthRole
   redirectTo?: string
 }): URL {
+  if (action === 'connect') {
+    return buildConnectRedirectUrl({
+      baseUrl,
+      redirectTo,
+      error: message,
+    })
+  }
+
+  if (action === 'login' && (redirectTo === '/admin' || redirectTo.startsWith('/admin/'))) {
+    const adminLoginUrl = new URL('/admin/login', baseUrl)
+    adminLoginUrl.searchParams.set('google_error', message)
+    return adminLoginUrl
+  }
+
   const url = new URL('/auth', baseUrl)
   url.searchParams.set('action', action === 'register' ? 'register' : 'login')
   if (action === 'register') {
@@ -427,5 +597,29 @@ export function buildAuthErrorRedirectUrl({
     url.searchParams.set('redirect_to', redirectTo)
   }
   url.searchParams.set('google_error', message)
+  return url
+}
+
+export function buildConnectRedirectUrl({
+  baseUrl,
+  redirectTo = '',
+  status,
+  error,
+}: {
+  baseUrl: string
+  redirectTo?: string
+  status?: 'connected'
+  error?: string
+}): URL {
+  const safePath = sanitizeRedirectTo(redirectTo) || '/my-account'
+  const url = new URL(safePath, baseUrl)
+  url.searchParams.delete('google_error')
+  url.searchParams.delete('google_status')
+  if (status) {
+    url.searchParams.set('google_status', status)
+  }
+  if (error) {
+    url.searchParams.set('google_error', error)
+  }
   return url
 }

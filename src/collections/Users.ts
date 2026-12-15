@@ -39,6 +39,32 @@ export const Users: CollectionConfig = {
     defaultColumns: ['name', 'email', 'username', 'roles'],
     useAsTitle: 'name',
   },
+  hooks: {
+    beforeOperation: [
+      ({ args, operation, req }) => {
+        if (operation === 'resetPassword') {
+          req.context.isResetPassword = true
+        }
+        return args
+      },
+    ],
+    beforeValidate: [
+      ({ data, req }) => {
+        if (data && req.context?.isResetPassword) {
+          data.hasPassword = true
+        }
+        return data
+      },
+    ],
+    beforeChange: [
+      ({ data, req }) => {
+        if (data?.password && !req.context?.isGoogleAutoPassword) {
+          data.hasPassword = true
+        }
+        return data
+      },
+    ],
+  },
   fields: [
     {
       name: 'name',
@@ -117,6 +143,19 @@ export const Users: CollectionConfig = {
       },
     },
     {
+      name: 'googleEmail',
+      label: 'Connected Google Email',
+      type: 'text',
+      access: {
+        create: adminOnlyFieldAccess,
+        update: adminOnlyFieldAccess,
+      },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
       name: 'authProvider',
       label: 'Auth Provider',
       type: 'select',
@@ -132,6 +171,31 @@ export const Users: CollectionConfig = {
       admin: {
         position: 'sidebar',
         readOnly: true,
+      },
+    },
+    {
+      name: 'hasPassword',
+      label: 'Has Local Password',
+      type: 'checkbox',
+      defaultValue: true,
+      access: {
+        create: adminOnlyFieldAccess,
+        update: adminOnlyFieldAccess,
+      },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Tracks whether the user has a known local password',
+      },
+    },
+    {
+      name: 'googleAccountConnection',
+      label: 'Google Account Connection',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: '@/components/payload/GoogleAccountField#GoogleAccountField',
+        },
       },
     },
     {

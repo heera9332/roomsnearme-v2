@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   LayoutDashboard,
   Home,
@@ -41,6 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { GoogleConnectionCard } from '@/features/auth/components/google-connection-card'
 import type { Booking, Room } from '@/payload-types'
 
 const ROOM_STATUS_OPTIONS = [
@@ -76,13 +77,15 @@ const FURNISHING_OPTIONS = [
   { value: 'furnished', label: 'Fully Furnished' },
 ] as const
 
-type VendorTab = 'overview' | 'rooms' | 'add-room' | 'bookings' | 'payout'
+type VendorTab = 'overview' | 'rooms' | 'add-room' | 'bookings' | 'payout' | 'account'
 
-export default function VendorDashboardPage() {
+function VendorDashboardContent() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const activeTabParam = (searchParams.get('tab') as VendorTab) || 'overview'
   const { user, isAuthenticated, isLoading: authLoading, hasCheckedAuth, fetchMe, logout, updateProfile } = useAuthStore()
 
-  const [tab, setTab] = useState<VendorTab>('overview')
+  const [tab, setTab] = useState<VendorTab>(activeTabParam)
   const [rooms, setRooms] = useState<Room[]>([])
   const [loadingRooms, setLoadingRooms] = useState(false)
   const [bookings, setBookings] = useState<Booking[]>([])
@@ -110,6 +113,18 @@ export default function VendorDashboardPage() {
     amenities: 'WiFi, RO Water, Parking',
     status: 'active',
   })
+
+  useEffect(() => {
+    if (activeTabParam && activeTabParam !== tab) {
+      setTab(activeTabParam)
+    }
+  }, [activeTabParam])
+
+  const changeTab = (nextTab: VendorTab) => {
+    setTab(nextTab)
+    setMsg(null)
+    router.push(`/dashboard?tab=${nextTab}`, { scroll: false })
+  }
 
   useEffect(() => {
     fetchMe()
@@ -382,10 +397,7 @@ export default function VendorDashboardPage() {
           <Card className="p-3 shadow-sm border rounded-xl sticky top-20">
             <nav className="flex flex-row md:flex-col gap-1 overflow-x-auto">
               <button
-                onClick={() => {
-                  setTab('overview')
-                  setMsg(null)
-                }}
+                onClick={() => changeTab('overview')}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left whitespace-nowrap ${
                   tab === 'overview' ? 'bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-100'
                 }`}
@@ -395,10 +407,7 @@ export default function VendorDashboardPage() {
               </button>
 
               <button
-                onClick={() => {
-                  setTab('rooms')
-                  setMsg(null)
-                }}
+                onClick={() => changeTab('rooms')}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left whitespace-nowrap ${
                   tab === 'rooms' ? 'bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-100'
                 }`}
@@ -408,10 +417,7 @@ export default function VendorDashboardPage() {
               </button>
 
               <button
-                onClick={() => {
-                  setTab('add-room')
-                  setMsg(null)
-                }}
+                onClick={() => changeTab('add-room')}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left whitespace-nowrap ${
                   tab === 'add-room' ? 'bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-100'
                 }`}
@@ -421,10 +427,7 @@ export default function VendorDashboardPage() {
               </button>
 
               <button
-                onClick={() => {
-                  setTab('bookings')
-                  setMsg(null)
-                }}
+                onClick={() => changeTab('bookings')}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left whitespace-nowrap ${
                   tab === 'bookings' ? 'bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-100'
                 }`}
@@ -439,16 +442,23 @@ export default function VendorDashboardPage() {
               </button>
 
               <button
-                onClick={() => {
-                  setTab('payout')
-                  setMsg(null)
-                }}
+                onClick={() => changeTab('payout')}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left whitespace-nowrap ${
                   tab === 'payout' ? 'bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
                 <CreditCard className="w-4 h-4 shrink-0" />
                 Payout (UPI)
+              </button>
+
+              <button
+                onClick={() => changeTab('account')}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left whitespace-nowrap ${
+                  tab === 'account' ? 'bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                <User className="w-4 h-4 shrink-0" />
+                Account & Google
               </button>
 
               {roles.includes('admin') && (
@@ -965,8 +975,49 @@ export default function VendorDashboardPage() {
               </form>
             </Card>
           )}
+
+          {/* ========== TAB: ACCOUNT & GOOGLE ========== */}
+          {tab === 'account' && (
+            <div className="space-y-6">
+              <GoogleConnectionCard
+                redirectTo="/dashboard?tab=account"
+                onMessage={setMsg}
+              />
+
+              <Card className="p-6 shadow-sm border">
+                <h2 className="text-xl font-bold text-gray-900 mb-2">Vendor Account Info</h2>
+                <p className="text-xs text-gray-500 mb-4">
+                  Manage your connected Google account above or open your full customer/account profile.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <p className="text-xs text-gray-500">Name</p>
+                    <p className="font-medium text-gray-900">{user.name || 'Not set'}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Email</p>
+                    <p className="font-medium text-gray-900">{user.email}</p>
+                  </div>
+                </div>
+              </Card>
+            </div>
+          )}
         </main>
       </div>
     </div>
+  )
+}
+
+export default function VendorDashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      }
+    >
+      <VendorDashboardContent />
+    </Suspense>
   )
 }

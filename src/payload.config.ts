@@ -85,6 +85,10 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    components: {
+      afterLogin: ['@/components/payload/GoogleAdminLoginButton#GoogleAdminLoginButton'],
+      afterDashboard: ['@/components/payload/GoogleDashboardCard#GoogleDashboardCard'],
+    },
   },
 
   collections: [Users, Media, Posts, Categories, Tags, Comments, Bookings, Reviews],

@@ -3,12 +3,14 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import {
   buildAuthErrorRedirectUrl,
+  buildConnectRedirectUrl,
   exchangeCodeForGoogleUser,
   findOrCreateGoogleUser,
   getAppBaseUrl,
   GOOGLE_OAUTH_STATE_COOKIE,
   isGoogleAuthConfigured,
   issuePayloadAuthCookie,
+  linkGoogleAccountToUser,
   verifyOAuthStateCookie,
 } from '@/lib/google-auth'
 
@@ -55,12 +57,14 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  const { action, role, redirectTo, codeVerifier } = stateData
+  const { action, role, redirectTo, codeVerifier, connectUserId } = stateData
 
   if (oauthError) {
     const message =
       oauthError === 'access_denied'
-        ? 'Google sign-in was cancelled.'
+        ? action === 'connect'
+          ? 'Google account linking was cancelled.'
+          : 'Google sign-in was cancelled.'
         : 'Google sign-in could not be completed. Please try again.'
     return clearStateCookie(
       NextResponse.redirect(
@@ -98,6 +102,38 @@ export async function GET(request: NextRequest) {
     })
 
     const payload = await getPayload({ config })
+
+    if (action === 'connect') {
+      const { user: currentUser } = await payload.auth({ headers: request.headers })
+      if (!currentUser?.id || !connectUserId || String(currentUser.id) !== connectUserId) {
+        return clearStateCookie(
+          NextResponse.redirect(
+            buildConnectRedirectUrl({
+              baseUrl,
+              redirectTo,
+              error: 'Your session expired before Google linking finished. Please try again.',
+            }),
+          ),
+        )
+      }
+
+      await linkGoogleAccountToUser({
+        payload,
+        userId: String(currentUser.id),
+        profile,
+      })
+
+      return clearStateCookie(
+        NextResponse.redirect(
+          buildConnectRedirectUrl({
+            baseUrl,
+            redirectTo,
+            status: 'connected',
+          }),
+        ),
+      )
+    }
+
     const user = await findOrCreateGoogleUser({
       payload,
       profile,

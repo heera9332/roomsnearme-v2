@@ -1,3 +1,4 @@
+import { GoogleAccountField as GoogleAccountField_5e285dc96b639bfdedbc2747069f58ee } from '@/components/payload/GoogleAccountField'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -31,9 +32,12 @@ import { DynamicPriceSelector as DynamicPriceSelector_fcc98597230ed7571a28f97c55
 import { VariantOptionsSelector as VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
 import { PriceCell as PriceCell_e27bf7b8cc50640dcdd584767b8eac3c } from '@payloadcms/plugin-ecommerce/client'
 import { PriceInput as PriceInput_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
+import { GoogleDashboardCard as GoogleDashboardCard_e8c1f11cec6fe49a7b7dc7c2abffca82 } from '@/components/payload/GoogleDashboardCard'
+import { GoogleAdminLoginButton as GoogleAdminLoginButton_6992e39a6f6bba6e3b6c471db0b0d979 } from '@/components/payload/GoogleAdminLoginButton'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
 export const importMap = {
+  "@/components/payload/GoogleAccountField#GoogleAccountField": GoogleAccountField_5e285dc96b639bfdedbc2747069f58ee,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -67,5 +71,7 @@ export const importMap = {
   "@payloadcms/plugin-ecommerce/rsc#VariantOptionsSelector": VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb,
   "@payloadcms/plugin-ecommerce/client#PriceCell": PriceCell_e27bf7b8cc50640dcdd584767b8eac3c,
   "@payloadcms/plugin-ecommerce/rsc#PriceInput": PriceInput_b91672ccd6e8b071c11142ab941fedfb,
+  "@/components/payload/GoogleDashboardCard#GoogleDashboardCard": GoogleDashboardCard_e8c1f11cec6fe49a7b7dc7c2abffca82,
+  "@/components/payload/GoogleAdminLoginButton#GoogleAdminLoginButton": GoogleAdminLoginButton_6992e39a6f6bba6e3b6c471db0b0d979,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

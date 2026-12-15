@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { parseAuthAction, parseAuthRole } from '@/features/auth/types'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+import { parseAuthRole } from '@/features/auth/types'
 import {
   buildAuthErrorRedirectUrl,
   generateCodeChallenge,
@@ -8,6 +10,7 @@ import {
   getAppBaseUrl,
   GOOGLE_OAUTH_STATE_COOKIE,
   isGoogleAuthConfigured,
+  parseGoogleOAuthAction,
   sanitizeRedirectTo,
   signOAuthStateCookie,
 } from '@/lib/google-auth'
@@ -16,8 +19,9 @@ export async function GET(request: NextRequest) {
   const baseUrl = getAppBaseUrl(request)
   const sp = request.nextUrl.searchParams
 
-  const rawAction = parseAuthAction(sp.get('action'))
-  const action = rawAction === 'register' ? 'register' : 'login'
+  const rawAction = parseGoogleOAuthAction(sp.get('action'))
+  const action =
+    rawAction === 'register' ? 'register' : rawAction === 'connect' ? 'connect' : 'login'
   const role = action === 'register' ? parseAuthRole(sp.get('role')) : 'customer'
   const redirectTo = sanitizeRedirectTo(sp.get('redirect_to'))
 
@@ -33,6 +37,25 @@ export async function GET(request: NextRequest) {
     )
   }
 
+  let connectUserId: string | undefined
+  if (action === 'connect') {
+    const payload = await getPayload({ config })
+    const { user } = await payload.auth({ headers: request.headers })
+    if (!user?.id) {
+      const loginUrl = new URL('/auth', baseUrl)
+      loginUrl.searchParams.set('action', 'login')
+      if (redirectTo) {
+        loginUrl.searchParams.set('redirect_to', redirectTo)
+      }
+      loginUrl.searchParams.set(
+        'google_error',
+        'Please sign in before connecting a Google account.',
+      )
+      return NextResponse.redirect(loginUrl)
+    }
+    connectUserId = String(user.id)
+  }
+
   const state = generateOAuthState()
   const codeVerifier = generateCodeVerifier()
   const codeChallenge = generateCodeChallenge(codeVerifier)
@@ -44,6 +67,7 @@ export async function GET(request: NextRequest) {
     action,
     role,
     redirectTo,
+    ...(connectUserId ? { connectUserId } : {}),
   })
 
   const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')

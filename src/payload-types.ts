@@ -203,7 +203,12 @@ export interface User {
   website?: string | null;
   avatarUrl?: string | null;
   googleId?: string | null;
+  googleEmail?: string | null;
   authProvider?: ('local' | 'google') | null;
+  /**
+   * Tracks whether the user has a known local password
+   */
+  hasPassword?: boolean | null;
   savedRooms?: (string | Room)[] | null;
   /**
    * Used for vendor payouts and settlements
@@ -1130,7 +1135,9 @@ export interface UsersSelect<T extends boolean = true> {
   website?: T;
   avatarUrl?: T;
   googleId?: T;
+  googleEmail?: T;
   authProvider?: T;
+  hasPassword?: T;
   savedRooms?: T;
   upi?: T;
   billing?:
