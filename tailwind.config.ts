@@ -1,3 +1,7 @@
-module.exports = {
-  plugins: [import('@tailwindcss/typography')],
+import typography from '@tailwindcss/typography'
+
+const config = {
+  plugins: [typography],
 }
+
+export default config
