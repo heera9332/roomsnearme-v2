@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -23,7 +24,9 @@ interface BlogsPageProps {
 }
 
 export async function generateMetadata({ searchParams }: BlogsPageProps): Promise<Metadata> {
-  const { q, cat } = await searchParams
+  const sp = await searchParams
+  const q = typeof sp.q === 'string' ? sp.q : ''
+  const cat = typeof sp.cat === 'string' ? sp.cat : ''
 
   let title = 'Blogs & Guides | RoomsNearMe'
   let description =
@@ -52,9 +55,9 @@ export async function generateMetadata({ searchParams }: BlogsPageProps): Promis
 
 export default async function BlogsPage({ searchParams }: BlogsPageProps) {
   const sp = await searchParams
-  const query = sp.q || ''
-  const categoryParam = sp.cat || ''
-  const currentPage = Number(sp.page) || 1
+  const query = typeof sp.q === 'string' ? sp.q : ''
+  const categoryParam = typeof sp.cat === 'string' ? sp.cat : ''
+  const currentPage = Number(typeof sp.page === 'string' ? sp.page : 1) || 1
   const limit = 9
 
   // SSR Data Fetching in parallel
@@ -116,8 +119,9 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
                   </Link>
                 </li>
                 {categories.map((cat: Category) => {
-                  const isActive = categoryParam.toLowerCase() === cat.name.toLowerCase()
-                  const href = `/blogs?cat=${encodeURIComponent(cat.name)}${
+                  const catName = cat.name || ''
+                  const isActive = categoryParam.toLowerCase() === catName.toLowerCase()
+                  const href = `/blogs?cat=${encodeURIComponent(catName)}${
                     query ? `&q=${encodeURIComponent(query)}` : ''
                   }`
 
@@ -169,7 +173,9 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
         <main className="lg:col-span-3 min-w-0">
           {/* Search bar & Active filter indicators */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <PostsSearch />
+            <Suspense fallback={<div className="h-10 w-full max-w-md rounded-lg bg-gray-100 animate-pulse" />}>
+              <PostsSearch />
+            </Suspense>
 
             {(query || categoryParam) && (
               <div className="flex items-center gap-2 flex-wrap text-xs text-gray-600">

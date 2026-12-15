@@ -22,7 +22,33 @@ export interface PaginatedPostsResult {
 }
 
 /**
- * Fetch a single blog post by its slug (Cached for SSR)
+ * Fetch all published post slugs for static generation (no request-scoped APIs)
+ */
+export async function queryAllPostSlugs(): Promise<Array<{ slug: string }>> {
+  try {
+    const payload = await getPayload({ config: configPromise })
+    const result = await payload.find({
+      collection: 'posts',
+      draft: false,
+      limit: 1000,
+      pagination: false,
+      depth: 0,
+      select: {
+        slug: true,
+      },
+    })
+    return result.docs
+      .map((doc) => doc.slug || doc.id)
+      .filter((slug): slug is string => Boolean(slug))
+      .map((slug) => ({ slug: String(slug) }))
+  } catch (error) {
+    console.error('Error fetching post slugs for static params:', error)
+    return []
+  }
+}
+
+/**
+ * Fetch a single blog post by its slug (Cached for SSR/SSG)
  */
 export const queryPostBySlug = cache(async ({ slug }: { slug: string }): Promise<Post | null> => {
   try {

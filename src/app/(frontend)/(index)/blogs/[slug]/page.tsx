@@ -1,13 +1,20 @@
 import '../blog-style.css'
 import Content from '@/components/content'
 import type { Post } from '@/payload-types'
-import { queryPostBySlug, queryRecentPosts } from '@/utils/api'
+import { queryAllPostSlugs, queryPostBySlug, queryRecentPosts } from '@/utils/api'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { Calendar, User, ArrowLeft, ArrowRight, Share2, BookOpen } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
+
+export const revalidate = 3600
+export const dynamicParams = true
+
+export async function generateStaticParams() {
+  return queryAllPostSlugs()
+}
 
 interface BlogPostPageProps {
   params: Promise<{
