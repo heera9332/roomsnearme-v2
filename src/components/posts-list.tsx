@@ -1,5 +1,6 @@
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Post } from '@/payload-types'
+import { getSafeMediaUrl } from '@/lib/utils'
 import Image from 'next/image'
 import Link from 'next/link'
 
@@ -7,10 +8,7 @@ export function PostsList({ posts }: { posts: Post[] }) {
   return (
     <ul className="max-w-7xl mx-auto py-4">
       {posts.map((post) => {
-        const imageUrl =
-          typeof post.featuredImage === 'object' && post.featuredImage?.url
-            ? post.featuredImage.url
-            : '/placeholder.jpg'
+        const imageUrl = getSafeMediaUrl(post.featuredImage, '/images/placeholder.avif')
 
         return (
           <Card key={post.id} className="border col-span-1 flex flex-col justify-start gap-0">
@@ -20,6 +18,7 @@ export function PostsList({ posts }: { posts: Post[] }) {
                 src={imageUrl}
                 width={1000}
                 height={1000}
+                unoptimized={imageUrl.startsWith('/api/media/')}
                 alt={post.title}
               />
               {post.excerpt || (typeof post.content === 'string' ? post.content : '')}

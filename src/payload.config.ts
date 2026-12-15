@@ -66,8 +66,9 @@ function extendItemsWithBookingDates(fields: Field[]): Field[] {
 }
 
 const emailTransport = nodemailerAdapter({
-  defaultFromAddress: process.env.SMTP_FROM!,
+  defaultFromAddress: process.env.SMTP_FROM || 'contact@roomsnearme.in',
   defaultFromName: 'Roomsnearme',
+  skipVerify: true,
   transport: nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port: 587,

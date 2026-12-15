@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from 'next'
 import { queryPosts, queryCategories } from '@/utils/api'
 import type { Category, Post } from '@/payload-types'
 import { PostsSearch } from '@/components/posts-search'
+import { getSafeMediaUrl } from '@/lib/utils'
 import { Calendar, User, ArrowRight, Tag, BookOpen, Layers } from 'lucide-react'
 
 export const viewport: Viewport = {
@@ -219,10 +220,10 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {posts.map((blog: Post) => {
-                const featuredImgUrl =
-                  typeof blog?.featuredImage === 'object' && blog.featuredImage?.url
-                    ? blog.featuredImage.url
-                    : '/images/placeholder.avif'
+                const featuredImgUrl = getSafeMediaUrl(
+                  blog?.featuredImage,
+                  '/images/placeholder.avif',
+                )
 
                 const authorName =
                   typeof blog?.author === 'object' && blog.author?.name
@@ -254,6 +255,7 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
                           src={featuredImgUrl}
                           alt={blog.title}
                           fill
+                          unoptimized={featuredImgUrl.startsWith('/api/media/')}
                           sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 100vw"
                           className="object-cover group-hover:scale-105 transition duration-300"
                         />

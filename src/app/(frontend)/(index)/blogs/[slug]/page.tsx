@@ -1,6 +1,7 @@
 import '../blog-style.css'
 import Content from '@/components/content'
 import type { Post } from '@/payload-types'
+import { getSafeMediaUrl, toAbsoluteSiteUrl } from '@/lib/utils'
 import { queryAllPostSlugs, queryPostBySlug, queryRecentPosts } from '@/utils/api'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -27,13 +28,9 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   const post: Post | null = await queryPostBySlug({ slug })
   if (!post) return {}
 
-  const metaImgUrl =
-    typeof post.meta?.image === 'object' && post.meta.image?.url ? post.meta.image.url : null
-  const featuredImgUrl =
-    typeof post.featuredImage === 'object' && post.featuredImage?.url
-      ? post.featuredImage.url
-      : null
-  const imgUrl = metaImgUrl || featuredImgUrl || 'https://roomsnearme.in/og/blog.png'
+  const metaImgUrl = getSafeMediaUrl(post.meta?.image)
+  const featuredImgUrl = getSafeMediaUrl(post.featuredImage)
+  const imgUrl = toAbsoluteSiteUrl(metaImgUrl || featuredImgUrl || '/images/og-image.png')
 
   const metaTitle = post.meta?.title || `${post.title} | RoomsNearMe Blog`
   const metaDescription =
@@ -71,10 +68,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   // Fetch recent/related posts for bottom recommendations
   const recentPosts = await queryRecentPosts({ excludeId: post.id, limit: 3 })
 
-  const featuredImgUrl =
-    typeof post.featuredImage === 'object' && post.featuredImage?.url
-      ? post.featuredImage.url
-      : null
+  const featuredImgUrl = getSafeMediaUrl(post.featuredImage)
 
   const authorName =
     typeof post.author === 'object' && post.author?.name
@@ -142,6 +136,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           <Image
             src={featuredImgUrl}
             fill
+            unoptimized={featuredImgUrl.startsWith('/api/media/')}
             alt={post.title}
             className="object-cover"
             priority
@@ -170,10 +165,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
           <div className="grid gap-6 sm:grid-cols-3">
             {recentPosts.map((related) => {
-              const relImg =
-                typeof related.featuredImage === 'object' && related.featuredImage?.url
-                  ? related.featuredImage.url
-                  : '/images/placeholder.avif'
+              const relImg = getSafeMediaUrl(related.featuredImage, '/images/placeholder.avif')
 
               return (
                 <Card key={related.id} className="rounded-xl overflow-hidden border shadow-sm hover:shadow-md transition flex flex-col justify-between bg-white">
@@ -183,6 +175,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                         src={relImg}
                         alt={related.title}
                         fill
+                        unoptimized={relImg.startsWith('/api/media/')}
                         className="object-cover hover:scale-105 transition duration-300"
                       />
                     </Link>

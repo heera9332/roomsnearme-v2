@@ -3,9 +3,23 @@ import React from "react";
 import "./content.css";
 
 function Content(props: any) {
+  const richTextData = props?.content || props?.description;
+
+  if (!richTextData) {
+    return null;
+  }
+
+  if (typeof richTextData === "string") {
+    return <div className="no-tailwind whitespace-pre-line">{richTextData}</div>;
+  }
+
+  if (typeof richTextData !== "object" || !("root" in richTextData)) {
+    return null;
+  }
+
   return (
     <div className="no-tailwind">
-      <RichText data={props?.content || props?.description} />
+      <RichText data={richTextData} />
     </div>
   );
 }
