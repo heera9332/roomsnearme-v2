@@ -485,13 +485,32 @@ export function getPrimaryUserRole(user: User): UserRole {
   return 'customer'
 }
 
+export interface PayloadAuthCookieData {
+  name: string
+  value: string
+  options: {
+    domain?: string
+    expires: Date
+    httpOnly: boolean
+    path: string
+    sameSite?: 'lax' | 'strict' | 'none'
+    secure?: boolean
+  }
+}
+
 export async function issuePayloadAuthCookie({
   payload,
   user,
 }: {
   payload: Payload
   user: User
-}): Promise<{ cookie: string; token: string; primaryRole: UserRole; destination: (redirectTo?: string) => string }> {
+}): Promise<{
+  cookie: string
+  cookieData: PayloadAuthCookieData
+  token: string
+  primaryRole: UserRole
+  destination: (redirectTo?: string) => string
+}> {
   const collectionConfig = payload.collections['users'].config
 
   let sid: string | undefined
@@ -551,10 +570,34 @@ export async function issuePayloadAuthCookie({
     token,
   })
 
+  const rawSameSite = collectionConfig.auth.cookies?.sameSite
+  const sameSite: 'lax' | 'strict' | 'none' | undefined =
+    typeof rawSameSite === 'string'
+      ? (rawSameSite.toLowerCase() as 'lax' | 'strict' | 'none')
+      : rawSameSite
+      ? 'strict'
+      : undefined
+
+  const cookieData: PayloadAuthCookieData = {
+    name: `${payload.config.cookiePrefix}-token`,
+    value: token,
+    options: {
+      ...(collectionConfig.auth.cookies?.domain
+        ? { domain: collectionConfig.auth.cookies.domain }
+        : {}),
+      expires: new Date(Date.now() + collectionConfig.auth.tokenExpiration * 1000),
+      httpOnly: true,
+      path: '/',
+      ...(sameSite ? { sameSite } : {}),
+      secure: Boolean(collectionConfig.auth.cookies?.secure),
+    },
+  }
+
   const primaryRole = getPrimaryUserRole(user)
 
   return {
     cookie,
+    cookieData,
     token,
     primaryRole,
     destination: (redirectTo?: string) => getPostAuthRoute(primaryRole, redirectTo),

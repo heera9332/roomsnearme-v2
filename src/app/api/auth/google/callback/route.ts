@@ -140,11 +140,11 @@ export async function GET(request: NextRequest) {
       requestedRole: action === 'register' ? role : 'customer',
     })
 
-    const { cookie, destination } = await issuePayloadAuthCookie({ payload, user })
+    const { cookieData, destination } = await issuePayloadAuthCookie({ payload, user })
     const targetUrl = new URL(destination(redirectTo), baseUrl)
 
     const response = NextResponse.redirect(targetUrl)
-    response.headers.append('Set-Cookie', cookie)
+    response.cookies.set(cookieData.name, cookieData.value, cookieData.options)
     return clearStateCookie(response)
   } catch (error) {
     const message =
